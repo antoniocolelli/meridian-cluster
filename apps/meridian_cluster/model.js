@@ -10,7 +10,7 @@ const { mono, clamp } = require('./motion');
 const { t } = require('./kitreq')('i18n');
 
 const MILE = 1.609344;
-const UNITS = ['unit_speed', 'unit_distance', 'unit_temp', 'unit_fuel'];      // the settings, each 'us' or 'metric'
+const UNITS = ['unit_speed', 'unit_distance', 'unit_temp', 'unit_fuel'];      // the settings: 'us' or 'metric', and fuel also 'kml'
 const BLOCK = 500, FREE = 13;                                // the red part starts at block 13: 6,500
 const TANK = 83;                                             // liters in the X5 xDrive40i, unless the setting says another size. The car sends only how many are left
 const OIL = { min: -10, warm: 79, high: 122, max: 130, end: 138 }, WATER = { min: -10, warm: 72, high: 112, max: 118, end: 124 };
@@ -21,8 +21,9 @@ const k01 = (v) => clamp(v, 0, 1);
 const mix = (a, b, k) => a + (b - a) * k;
 const blend = (a, b, k) => a.map((v, i) => mix(v, b[i], k01(k)));
 const two = (n) => (n < 10 ? '0' : '') + n;
-/* fuel use as text, from liters per 100 km. Just after a reset it can be absurd: then it stops at what the panel has room for */
-const burn = (l, us) => (us ? Math.min(235.215 / l, 199.9).toFixed(1) : l < 19.95 ? l.toFixed(1) : String(Math.round(Math.min(l, 99))));
+/* fuel use as text, from liters per 100 km. Just after a reset it can be absurd: then it stops at what the panel has room for.
+ * how: true or 'us' mpg, 'kml' km/l, else l/100 km */
+const burn = (l, how) => (how === true || how === 'us' ? Math.min(235.215 / l, 199.9).toFixed(1) : how === 'kml' ? Math.min(100 / l, 99.9).toFixed(1) : l < 19.95 ? l.toFixed(1) : String(Math.round(Math.min(l, 99))));
 const PSI = 14.5038;                                         // in one bar
 const LOW = { sign: 0.2, gone: 0.1, bad: 0.8, wait: 4000 };  // bar a tire has to miss before it is low, and still misses when it is well again; red from this part of what it should have; for how long before it counts
 const SHOW = { tire: 7000, door: 6000, volume: 2600, sum: [600, 10600] };       // ms
@@ -56,9 +57,11 @@ class Model {
     this.low = null; this.told = {}; this.notice = { what: '', till: 0 }; this.offOf = null; this.sumAt = 0; this.sumKm = 0; this.warm = { from: null, tau: null, min: null, at: 0 };
   }
 
-  /* the driver's unit for speed, distance, temp or fuel: true mph, miles, °F, mpg; false km/h, km, °C, l/100 km */
-  us(what) { return this.o.set('unit_' + what) !== 'metric'; }
-  metric() { return UNITS.every((k) => this.o.set(k) === 'metric'); }
+  /* the driver's unit for speed, distance, temp or fuel: true mph, miles, °F, mpg; false km/h, km, °C, and for fuel l/100 km or km/l */
+  us(what) { const v = this.o.set('unit_' + what); return what === 'fuel' ? v !== 'metric' && v !== 'kml' : v !== 'metric'; }
+  /* mpg, l/100 km or km/l */
+  fuelHow() { const v = this.o.set('unit_fuel'); return v === 'kml' ? 'kml' : v === 'metric' ? 'metric' : 'us'; }
+  metric() { const fuel = this.o.set('unit_fuel'); return this.o.set('unit_speed') === 'metric' && this.o.set('unit_distance') === 'metric' && this.o.set('unit_temp') === 'metric' && (fuel === 'metric' || fuel === 'kml'); }
 
   /* Switched off, the theme stays until the driver has left, and it comes when somebody has got in and shut the door: once each
    * time, and only onto a cluster that has settled. For the cluster may go dark at any moment, and the drawing service takes layers that came less
@@ -119,7 +122,8 @@ class Model {
     // left panel
     const part = c.liters === null ? null : k01(c.liters / (Number(this.o.set('tank_l')) || TANK)), low = part !== null && part < 0.13;
     V.range = c.rangeKm === null ? null : { num: String(Math.round(us.distance ? c.rangeKm / MILE : c.rangeKm)), fill: part, low };
-    V.fuel = c.average === null ? null : burn(c.average, us.fuel);
+    const how = this.fuelHow(); V.fuelUnit = how === 'us' ? 'mpg' : how === 'kml' ? 'km/l' : 'l/100 km';
+    V.fuel = c.average === null ? null : burn(c.average, how);
     const setUs = F.cruiseIn(us.speed);
     V.cruise = c.cruise ? { num: String(Math.round(setUs === us.speed ? c.cruise.set : us.speed ? c.cruise.set / MILE : c.cruise.set * MILE)), on: c.cruise.on } : null;
 
@@ -194,8 +198,8 @@ class Model {
     const F = this.o.feed, t = F.trip; if (t.km < this.sumKm) this.sumKm = 0;
     if (F.off !== this.offOf) { const ago = F.off ? now - F.off.at : 0; this.offOf = F.off; this.sumAt = F.off && t.km - this.sumKm > 0.2 && ago < 6000 ? (ago < 1000 ? now : now - SHOW.sum[0]) : 0; if (F.off) this.sumKm = t.km; }
     if (!this.sumAt || now - this.sumAt < SHOW.sum[0] || now - this.sumAt > SHOW.sum[1] || !F.resting()) return null;
-    const m = Math.max(1, Math.floor(t.ms / 60000)), use = F.used(), mpg = use && us.fuel ? Math.min(235.215 / use.l, 199) : 0;
-    return { far: far(t.km), time: m < 60 ? String(m) : Math.floor(m / 60) + ':' + two(m % 60), hours: m >= 60, use: !use ? '' : us.fuel ? (use.sure ? mpg.toFixed(1) : String(Math.round(mpg))) : burn(use.l, false) };
+    const m = Math.max(1, Math.floor(t.ms / 60000)), use = F.used(), how = this.fuelHow(), mpg = use && how === 'us' ? Math.min(235.215 / use.l, 199) : 0, kml = use && how === 'kml' ? Math.min(100 / use.l, 99) : 0;
+    return { far: far(t.km), time: m < 60 ? String(m) : Math.floor(m / 60) + ':' + two(m % 60), hours: m >= 60, unit: how === 'us' ? 'mpg' : how === 'kml' ? 'km/l' : 'l/100 km', use: !use ? '' : how === 'us' ? (use.sure ? mpg.toFixed(1) : String(Math.round(mpg))) : how === 'kml' ? (use.sure ? burn(use.l, 'kml') : String(Math.round(kml))) : burn(use.l, false) };
   }
 
   /* The next turn. The phone counts down in steps; between two of them the card goes on filling with the way the car has made. */

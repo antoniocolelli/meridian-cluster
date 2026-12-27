@@ -75,14 +75,18 @@ test('units: all of them metric, and so is the phone', async () => {
   await reads({ speed: '48', unit: 'km/h', limit: '50', range: '502 km', oil: '101°C', water: '95°C', outside: '6°C', mileage: '<road>39,137 km', average: '9.5 l/100 km', dist: '130 m', left: /^12 min · 13\.\d km$/, date: /^[A-Z][a-z]{2} \d+ [A-Z][a-z]{2}$/ });
   await still({ limit: 120, map: false, phone: false, eco: 9.5 }); await reads({ limit: '120', average: '25 l/100 km', trip: / km$/, driving: / min$/ }, 8000);
   await still({ limit: 50, map: false, phone: false, eco: 24 }); await reads({ average: '9.8 l/100 km' }, 8000);
+  await set({ unit_fuel: 'kml' }); await still({ limit: 50, map: false, phone: false, eco: 24.8 }); await reads({ average: '10.5 km/l', date: /^[A-Z][a-z]{2} \d+ [A-Z][a-z]{2}$/ }, 8000);
+  await still({ limit: 50, map: false, phone: false, eco: 9.5 }); await reads({ average: '4.0 km/l' }, 8000);
 });
 test('units: each on its own', async () => {
   const us = { speed: '30', unit: 'mph', limit: '30', range: '312 mi', oil: '214°F', water: '203°F', outside: '43°F', mileage: '<road>24,318 mi', average: '24.8 mpg', dist: '400 ft', left: DRIVE.left, date: DRIVE.date };
   for (const [key, w] of [['unit_speed', { speed: '48', unit: 'km/h' }], ['unit_distance', { range: '502 km', mileage: '<road>39,137 km', dist: '120 m', left: /^12 min · 13\.\d km$/ }], ['unit_temp', { oil: '101°C', water: '95°C', outside: '6°C' }], ['unit_fuel', { average: '9.5 l/100 km' }]]) {
     await set({ [key]: 'metric' }); await reads(Object.assign({}, us, w)); await set({ [key]: 'us' }); await reads(us);
   }
+  await set({ unit_fuel: 'kml' }); await reads(Object.assign({}, us, { average: '10.5 km/l' })); await set({ unit_fuel: 'us' }); await reads(us);
   await set({ unit_speed: 'metric' }); await still({ kmh: 60, limit: 30 }); await reads({ speed: ['63', 'amber'], limit: '30' }); await still({ kmh: 47, limit: 30 }); await reads({ speed: ['50', 'ink'] }); await set({ unit_speed: 'us' });      // the sign says 30 miles an hour
   await still({ map: false, phone: false }); await set({ unit_fuel: 'metric' }); await reads({ average: '9.5 l/100 km', trip: / mi$/, range: '312 mi' }, 8000);
+  await set({ unit_fuel: 'kml' }); await reads({ average: '10.5 km/l', trip: / mi$/, range: '312 mi' }, 8000);
   await set({ unit_fuel: 'us', unit_distance: 'metric' }); await reads({ average: '24.8 mpg', trip: / km$/, range: '502 km', speed: '30', oil: '214°F' });
 });
 test('units: the way to a turn, when the phone counts otherwise', async () => {
@@ -206,8 +210,8 @@ test('speed: over the limit, and through a hundred', async () => {
 test('cruise control', async () => { await still({ cruise: 45 }); await reads({ cruise: ['45', 'green'], unit: 'mph', range: '312 mi', average: '24.8 mpg' }); await still({ cruise: 45, cruiseOn: false }); await reads({ cruise: ['45', 'dim'] }); await still({ cruise: 0 }); await reads({ cruise: null }); });
 test('fuel use, in whatever unit the car counts', async () => {
   const says = (n, unit) => car({ raw: [[I.kombi, 'statusBordcomputerAverage', { consumptionAverage1BC1: n, statusUnitOfMeasurementConsumptionBC: unit }]] }); await car({ set: { missing: { average: true } } });
-  for (const [n, unit, us, metric] of [[231, 'VERBRAUCH_IN_MPG_US', '23.1 mpg', '10.2 l/100 km'], [118, 'VERBRAUCH_IN_L_S_100KM', '19.9 mpg', '11.8 l/100 km'], [300, 'VERBRAUCH_IN_MPG_UK', '25.0 mpg', '9.4 l/100 km'], [80, 'VERBRAUCH_IN_KM_S_L', '18.8 mpg', '12.5 l/100 km'], [274, 3, '27.4 mpg', '8.6 l/100 km'], [135, 1, '17.4 mpg', '13.5 l/100 km']]) {
-    await says(n, unit); await reads({ average: us }); await set({ unit_fuel: 'metric' }); await reads({ average: metric }); await set({ unit_fuel: 'us' }); await reads({ average: us });
+  for (const [n, unit, us, metric, kml] of [[231, 'VERBRAUCH_IN_MPG_US', '23.1 mpg', '10.2 l/100 km', '9.8 km/l'], [118, 'VERBRAUCH_IN_L_S_100KM', '19.9 mpg', '11.8 l/100 km', '8.5 km/l'], [300, 'VERBRAUCH_IN_MPG_UK', '25.0 mpg', '9.4 l/100 km', '10.6 km/l'], [80, 'VERBRAUCH_IN_KM_S_L', '18.8 mpg', '12.5 l/100 km', '8.0 km/l'], [274, 3, '27.4 mpg', '8.6 l/100 km', '11.6 km/l'], [135, 1, '17.4 mpg', '13.5 l/100 km', '7.4 km/l']]) {
+    await says(n, unit); await reads({ average: us }); await set({ unit_fuel: 'metric' }); await reads({ average: metric }); await set({ unit_fuel: 'kml' }); await reads({ average: kml }); await set({ unit_fuel: 'us' }); await reads({ average: us });
   }
   for (const [n, unit] of [[4093, 'VERBRAUCH_IN_MPG_US'], [0, 'VERBRAUCH_IN_MPG_US'], [231, 'SIGNAL_UNGUELTIG'], [231, undefined]]) { await says(n, unit); await reads({ average: null, range: '312 mi' }); await says(231, 'VERBRAUCH_IN_MPG_US'); await reads({ average: '23.1 mpg' }); }
 });
@@ -215,6 +219,7 @@ test('left panel: the longest values have room', async () => {
   const room = (s) => { if (s.cut) throw new Error('cut: ' + s.cut); };
   await still({ kmh: 201, cruise: 125, limit: 70, eco: 199.9, rangeKm: 1005 }); room(await reads({ speed: '129', cruise: '125', limit: '70', average: '199.9 mpg', range: '624 mi' }, 9000));
   await set(METRIC); await car({ set: { us: false } }); await still({ kmh: 201, cruise: 200, limit: 130, eco: 18.9, rangeKm: 1005 }); room(await reads({ speed: '208', cruise: '200', limit: '130', average: '12.4 l/100 km', range: '1005' }, 9000));
+  await set({ unit_fuel: 'kml' }); room(await reads({ average: '8.0 km/l' }, 9000));
 });
 test('mileage: as the car has it, or nothing', async () => {
   const says = (n) => car({ raw: [[I.kombi, 'statusRangeTankStatus', { fluidLevelFuelTank: 59, range: 502, mileageKilometre: n }]] }); await car({ set: { missing: { fuel: true } } });
@@ -484,7 +489,7 @@ test('summary: how far and how long, for ten seconds', async () => {
 });
 test('summary: with the fuel, over the music, in kilometers', async () => {
   await still({ wayKm: 0, kmh: 0, gear: 'P' }); await app({ restart: true }); await reads({ theme: true, speed: '0' }, 9000); await still(Object.assign({ wayKm: 0, kmh: 245 }, ALONE_)); await wait(16500); await car({ go: { wayKm: 1 } }); await wait(1200); await over();
-  let s = await reads({ sum: /^0\.[678] mi, 1 min, 24\.8 mpg$/, 'big.title': null, trip: null }, 7000); if (s.cut) throw new Error('cut: ' + s.cut); await set(METRIC); s = await reads({ sum: /^1\.\d km, 1 min, 9\.5 l\/100 km$/ }, 2500); if (s.cut) throw new Error('cut: ' + s.cut); await reads({ sum: null, 'big.title': 'Paper Lanterns' }, 12000);
+  let s = await reads({ sum: /^0\.[678] mi, 1 min, 24\.8 mpg$/, 'big.title': null, trip: null }, 7000); if (s.cut) throw new Error('cut: ' + s.cut); await set(METRIC); s = await reads({ sum: /^1\.\d km, 1 min, 9\.5 l\/100 km$/ }, 2500); if (s.cut) throw new Error('cut: ' + s.cut); await set({ unit_fuel: 'kml' }); s = await reads({ sum: /^1\.\d km, 1 min, 10\.5 km\/l$/ }, 2500); if (s.cut) throw new Error('cut: ' + s.cut); await reads({ sum: null, 'big.title': 'Paper Lanterns' }, 12000);
 }, {});
 test('summary: getting out ends it', async () => {
   await still({ kmh: 240 }); await wait(6000); await over(); await reads({ sum: / mi, / }, 7000); await car({ go: { condition: 3 } }); await reads({ sum: null }, 1500); await reads(NOTHING, 6000); await still({}); await reads(DRIVE, 9000);

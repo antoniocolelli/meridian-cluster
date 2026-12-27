@@ -110,7 +110,7 @@
   const unit = (id, s, px, up) => { UNITS[id + s] = next; word(next++, s, 500, px * 0.66, /^[°%]/.test(s) ? 2 : px * 0.2, GREY, up); };
   ['mi', 'ft', 'km', 'm', 'yd'].forEach((s) => unit('n44', s, 44, 44)); ['°F', '°C'].forEach((s) => unit('n37', s, 37));
   ['mi', 'km', '°F', '°C', 'mpg', 'l/100 km', 'km/l', 'min', 'psi', 'bar'].forEach((s) => unit('n33', s, 33));
-  ['mi', 'km', 'min', 'h', 'mpg', 'l/100 km'].forEach((s) => unit('n60', s, 60)); ['psi low', 'bar low'].forEach((s) => unit('n38', s, 38, 53)); UNITS.b25min = next; word(next++, 'min', 600, 25, 7, 1, 4);
+  ['mi', 'km', 'min', 'h', 'mpg', 'l/100 km', 'km/l'].forEach((s) => unit('n60', s, 60)); ['psi low', 'bar low'].forEach((s) => unit('n38', s, 38, 53)); UNITS.b25min = next; word(next++, 'min', 600, 25, 7, 1, 4);
 
   size('t48', 'T1', 0, FULL.concat(CYR), 500, 48, false, { kern: true }); size('t35', 'T1', PUA, FULL.concat(CYR), 500, 35, false, { kern: true });
   size('t29', 'T2', 0, FULL.concat(CYR), 500, 29, false, { kern: true }); size('t27', 'T2', PUA, FULL.concat(CYR), 500, 27, false, { kern: true });

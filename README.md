@@ -55,7 +55,7 @@ The branch `main` works as a source too. The car then builds the app itself, whi
 | Speed in | mph, km/h |
 | Distance in | miles, kilometers |
 | Temperature in | Fahrenheit, Celsius |
-| Fuel use in | mpg, l/100 km |
+| Fuel use in | mpg, l/100 km, km/l |
 | Speed shown | as BMW shows it, true speed |
 | Clock | 12-hour, 24-hour |
 | Phone map | on, off |
@@ -64,7 +64,7 @@ The branch `main` works as a source too. The car then builds the app itself, whi
 | Room for BMW's messages | on, off |
 | Fuel tank | 83 liters, or any size from 35 to 90 |
 
-Language changes the page, the settings and the words the cluster can draw. It starts as English. Another language is a catalog in `kit/runtime/locales`, a choice in the Language setting, and the cluster pictures baked again from that catalog. The way to a turn is in the unit you chose for distances, whatever the phone counts in. A speed limit stays the number on the sign. The date has the day before the month once all four units are metric.
+Language changes the page, the settings and the words the cluster can draw. It starts as English. Another language is a catalog in `kit/runtime/locales`, a choice in the Language setting, and the cluster pictures baked again from that catalog. The way to a turn is in the unit you chose for distances, whatever the phone counts in. A speed limit stays the number on the sign. The date has the day before the month once all four units are metric. km/l counts as metric.
 
 ## Another car
 

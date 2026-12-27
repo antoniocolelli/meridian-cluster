@@ -9,6 +9,7 @@ It runs in one car so far, an X5 xDrive40i. Every version also goes through a te
 **New in 0.1.16**
 
 - **The right roller.** Scroll it, and Meridian shows the song that is playing, with Previous, Pause and Next track. The one a press will take stands in brackets. Press the roller to take it. While the song is paused, Pause becomes Resume. The card leaves after a few seconds of quiet.
+- **Fuel use in km/l**, next to mpg and l/100 km.
 
 **New in 0.1.15**
 

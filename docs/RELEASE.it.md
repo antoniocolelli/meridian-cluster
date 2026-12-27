@@ -9,6 +9,7 @@ Finora gira in una sola auto, una X5 xDrive40i. Ogni versione passa anche da un 
 **Novità in 0.1.16**
 
 - **La rotella destra.** Scorri, e Meridian mostra il brano in riproduzione, con Precedente, Pausa e Successiva. Quella che la pressione prende sta tra parentesi. Premi la rotella per prenderla. Mentre il brano è in pausa, Pausa diventa Riprendi. La scheda se ne va dopo qualche secondo di quiete.
+- **Consumo in km/l**, accanto a mpg e l/100 km.
 
 **Novità in 0.1.15**
 
