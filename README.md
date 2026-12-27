@@ -1,5 +1,7 @@
 # Meridian
 
+English · [Italiano](README.it.md)
+
 A gauge cluster theme for the BMW X5 (G05) with iDrive 7. The phone's map gets most of the screen. Speed and revs sit on two glass panels in the lower corners, with range and fuel use under the speed, and oil and water temperature under the revs. Outside temperature and mileage stand on the line at the bottom. The song, the next turn and calls come and go around them.
 
 ![Seventeen seconds with Meridian: a line of light rises, parts and becomes the edges of the panels, the numbers and the map come, a short drive, and the light closes again](docs/welcome.webp)
@@ -47,6 +49,7 @@ The branch `main` works as a source too. The car then builds the app itself, whi
 
 | Setting | Choices, the first one is the default |
 |---|---|
+| Language | English, Italiano |
 | Start with the car | on, off |
 | Show the theme in | every drive mode, Sport only, every mode except Sport |
 | Speed in | mph, km/h |
@@ -61,7 +64,7 @@ The branch `main` works as a source too. The car then builds the app itself, whi
 | Room for BMW's messages | on, off |
 | Fuel tank | 83 liters, or any size from 35 to 90 |
 
-The way to a turn is in the unit you chose for distances, whatever the phone counts in. A speed limit stays the number on the sign. The date has the day before the month once all four units are metric.
+Language changes the page, the settings and the words the cluster can draw. It starts as English. Another language is a catalog in `kit/runtime/locales`, a choice in the Language setting, and the cluster pictures baked again from that catalog. The way to a turn is in the unit you chose for distances, whatever the phone counts in. A speed limit stays the number on the sign. The date has the day before the month once all four units are metric.
 
 ## Another car
 

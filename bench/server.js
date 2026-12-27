@@ -158,6 +158,11 @@ http.createServer(async (req, res) => {
     if (p === '/log') return json(res, lines.slice(-(Number(u.searchParams.get('n')) || 200)));
     if (p === '/') return file(res, path.join(__dirname, 'page.html'));
     if (p === '/bake') return file(res, path.join(__dirname, 'bake.html'));
+    if (p === '/locales') {
+      const dir = path.join(ROOT, 'kit', 'runtime', 'locales'), out = {};
+      fs.readdirSync(dir).filter((f) => /\.json$/.test(f)).forEach((f) => { out[f.slice(0, -5)] = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); });
+      return json(res, out);
+    }
     if (p.startsWith('/bench/')) return file(res, inside(__dirname, p.slice(7)));
     if (p.startsWith('/prototype/')) return file(res, inside(PROTO, p.slice(11)));
     if (p.startsWith('/art/')) return file(res, inside(path.join(ROOT, 'apps', ID, 'art'), p.slice(5)));

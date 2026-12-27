@@ -11,7 +11,7 @@ LOCALES = ROOT / 'kit/runtime/locales'
 def normalize_language(language):
     """Accept regional Korean and Spanish CLI tags while keeping one catalog/package identity."""
     tag = language.lower().replace('_', '-')
-    return 'ko' if tag in ('ko', 'ko-kr') else 'es' if tag in ('es', 'es-es') else language
+    return 'ko' if tag in ('ko', 'ko-kr') else 'es' if tag in ('es', 'es-es') else 'it' if tag in ('it', 'it-it') else language
 
 
 def credit(language):

@@ -13,6 +13,7 @@
 const { withAlpha } = require('./canvas');
 const { list, pill } = require('./sheet');
 const G = require('./gauges');
+const { t: tr, plural } = require('./i18n');
 
 const W = 1600, TOP = 46, BOTTOM = 512, CONFIRM_MS = 5000;
 const RED = '#e5332a';
@@ -37,14 +38,14 @@ function wrap(r, s, size, w, max) {
 function safeSheet(o) {
     let armed = 0, note = null;
     const actions = () => [
-        { key: 'try', label: 'Try normal start again', primary: true, run: () => { note = 'Starting normally ...'; return o.tryAgain(); } },
+        { key: 'try', label: 'Try normal start again', primary: true, run: () => { note = tr('Starting normally ...'); return o.tryAgain(); } },
         {
             key: 'reset', label: armed && Date.now() - armed < CONFIRM_MS ? 'Press again: reset all settings' : 'Reset settings to defaults', color: RED,
             run: () => {
-                if (!armed || Date.now() - armed > CONFIRM_MS) { armed = Date.now(); note = 'Press again within 5 s to reset. Your settings now are kept in Settings history.'; return null; }
+                if (!armed || Date.now() - armed > CONFIRM_MS) { armed = Date.now(); note = tr('Press again within 5 s to reset. Your settings now are kept in Settings history.'); return null; }
                 armed = 0;
                 const n = o.reset();
-                note = 'Settings reset to defaults (' + n + ' changed; the old ones are in Settings history). Now Try normal start again.';
+                note = tr('Settings reset to defaults') + ' (' + n + ' ' + tr('changed') + '; ' + tr('the old ones are in Settings history') + '). ' + tr('Now Try normal start again.');
                 return null;
             },
         },
@@ -63,12 +64,12 @@ function safeSheet(o) {
             r.roundRect(x, y, w, h, 18, withAlpha('#ffffff', 0.05));
             r.roundRect(x, y, 8, h, 4, RED);
             r.text('SAFE MODE', x + 40, y + 58, 44, RED, { font: 'bold', spacing: 3 });
-            wrap(r, (o.title || 'The app') + ' failed to start ' + (o.fails || 2) + ' times in a row, so it started with the basics only.', 26, w - 80, 2)
+            wrap(r, (o.title || tr('The app')) + ' ' + tr('failed to start') + ' ' + (o.fails || 2) + ' ' + tr('times in a row, so it started with the basics only.'), 26, w - 80, 2)
                 .forEach((l, i) => r.text(l, x + 40, y + 102 + i * 34, 26, t.text));
             const rows = [
-                ['WHERE IT FAILED', STEPS[last.step] || last.step || 'not known'],
+                ['WHERE IT FAILED', tr(STEPS[last.step] || last.step || 'not known')],
                 ['WHEN', last.at ? when(last.at) : '--'],
-                ['A SETTING IT NAMES', o.setting || 'none'],
+                ['A SETTING IT NAMES', o.setting ? tr(o.setting) : tr('none')],
             ];
             rows.forEach((rw, i) => {
                 const tx = x + 40 + i * 310;
@@ -76,7 +77,7 @@ function safeSheet(o) {
                 r.text(String(rw[1]), tx, y + 230, 26, i === 2 && o.setting ? t.warn : t.text, { font: 'bold' });
             });
             r.text('THE ERROR', x + 40, y + 284, 18, t.dim, { font: 'bold', spacing: 1.5 });
-            wrap(r, last.error || 'none was caught (it stopped or hung)', 22, w - 80, 3).forEach((l, i) => r.text(l, x + 40, y + 316 + i * 30, 22, t.warn));
+            wrap(r, last.error || tr('none was caught (it stopped or hung)'), 22, w - 80, 3).forEach((l, i) => r.text(l, x + 40, y + 316 + i * 30, 22, t.warn));
             r.text('Nothing runs in the background now, and your saved settings are untouched until you choose.', x + 40, y + h - 24, 20, t.dim);
             // right: what to do
             const ax = x + w + 24, aw = W - 40 - ax, targets = [];
@@ -112,7 +113,7 @@ function valueText(settings, key, v) {
     if (v === undefined) return '(none)';
     if (!s) return String(v);
     if (s.type === 'choice') { const op = (s.options || []).find((x) => x[0] === v); return op ? op[1] : String(v); }
-    if (s.type === 'bool') return v ? 'On' : 'Off';
+    if (s.type === 'bool') return v ? tr('On') : tr('Off');
     if (s.type === 'number' && settings.numberText) return settings.numberText(s, v);
     return String(v);
 }
@@ -129,9 +130,9 @@ function historySheet(settings) {
         rows() {
             const out = [{ label: 'Only my changes', kind: 'toggle', on: mine }];
             shown().forEach((x) => {
-                const e = x.e, more = e.changes.length > 1 ? ' (+' + (e.changes.length - 1) + ' more)' : '';
+                const e = x.e, more = e.changes.length > 1 ? ' (+' + (e.changes.length - 1) + ' ' + tr('more') + ')' : '';
                 const live = armed === x.i && Date.now() - armedAt < CONFIRM_MS;
-                out.push({ label: when(e.at) + '   ' + (WHO[e.by] || e.by) + ':  ' + changeText(settings, e.changes[0]) + more,
+                out.push({ label: when(e.at) + '   ' + tr(WHO[e.by] || e.by) + ':  ' + changeText(settings, e.changes[0]) + more,
                     value: live ? 'Press again to go back' : 'Go back to before this', color: live ? RED : null });
             });
             return out;
@@ -140,8 +141,8 @@ function historySheet(settings) {
             r.clear(t.bg);
             const rows = this.rows();
             this.focus = Math.min(this.focus, rows.length - 1);
-            r.text(note || (rows.length > 1 ? 'The last ' + (rows.length - 1) + ' changes, newest first. Going back is kept here too, so it can be undone.'
-                : 'No changes yet. Every change to a setting is kept here, with what it was before.'), 44, TOP + 38, 22, note ? t.warn : t.dim);
+            r.text(note || (rows.length > 1 ? tr('The last') + ' ' + (rows.length - 1) + ' ' + tr('changes, newest first. Going back is kept here too, so it can be undone.')
+                : tr('No changes yet. Every change to a setting is kept here, with what it was before.')), 44, TOP + 38, 22, note ? t.warn : t.dim);
             const targets = [];
             const bw = 150, bx = W - 40 - bw, by = TOP + 8;
             pill(r, t, bx, by, bw, 46, 'Done', this.controller && this.focus === -1);
@@ -157,7 +158,7 @@ function historySheet(settings) {
             if (armed !== x.i || Date.now() - armedAt > CONFIRM_MS) { armed = x.i; armedAt = Date.now(); note = null; return null; }
             armed = -1;
             const n = settings.restore(x.i).length;
-            note = n ? 'Back to how it was before that change (' + n + ' setting' + (n === 1 ? '' : 's') + '). This is at the top now, so it can be undone.' : 'Nothing to change: the settings are already like that.';
+            note = n ? tr('Back to how it was before that change') + ' (' + n + ' ' + plural(n, 'setting', 'settings') + '). ' + tr('This is at the top now, so it can be undone.') : tr('Nothing to change: the settings are already like that.');
             this.focus = 1;
             return null;
         },
@@ -175,8 +176,8 @@ function historySheet(settings) {
 function banner(cv, t, o) {
     const x = 24, y = 50, w = W - 48, h = 56;
     cv.roundRect(x, y, w, h, 12, withAlpha(RED, 0.94));
-    cv.text('STOPPED BY STOP ALL' + (o && o.by ? '  (from ' + o.by + ')' : ''), x + 24, y + 36, 24, '#ffffff', { font: 'bold', spacing: 2 });
-    cv.text('Nothing is sent to the car.  Tap here to resume', x + w - 24, y + 36, 22, '#ffffff', { align: 'right' });
+    cv.text(tr('STOPPED BY STOP ALL') + (o && o.by ? '  (' + tr('from') + ' ' + o.by + ')' : ''), x + 24, y + 36, 24, '#ffffff', { font: 'bold', spacing: 2 });
+    cv.text(tr('Nothing is sent to the car.  Tap here to resume'), x + w - 24, y + 36, 22, '#ffffff', { align: 'right' });
     if (o && o.resume && cv.target) cv.target(x, y, w, h, () => o.resume(), 'kit-panic-resume', 12);
 }
 
@@ -190,7 +191,7 @@ function kitRows(o) {
     const panic = o.panic;
     const stopRow = {
         label: 'Stop all', color: RED,
-        value: () => (panic.on ? 'On (from ' + panic.by + '): press to resume' : Date.now() - stopArmed < 5000 ? 'Press again to stop every app' : 'Stops every app\'s work on the car'),
+        value: () => (panic.on ? tr('On') + ' (' + tr('from') + ' ' + panic.by + '): ' + tr('press to resume') : Date.now() - stopArmed < 5000 ? tr('Press again to stop every app') : tr('Stops every app\'s work on the car')),
         open: () => {
             if (panic.on) { panic.set(false); return null; }
             if (Date.now() - stopArmed > 5000) { stopArmed = Date.now(); return null; }
@@ -199,7 +200,7 @@ function kitRows(o) {
             return null;
         },
     };
-    const historyRow = { label: 'Settings history', value: () => o.saved().history().length + ' changes kept', open: () => historySheet(o.saved()) };
+    const historyRow = { label: 'Settings history', value: () => o.saved().history().length + ' ' + tr('changes kept'), open: () => historySheet(o.saved()) };
     return { first: () => [stopRow], rows: () => [historyRow] };
 }
 

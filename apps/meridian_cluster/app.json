@@ -164,6 +164,23 @@
   ],
   "settings": [
     {
+      "key": "language",
+      "label": "Language",
+      "type": "choice",
+      "default": "en",
+      "markDefault": true,
+      "options": [
+        [
+          "en",
+          "English"
+        ],
+        [
+          "it",
+          "Italiano"
+        ]
+      ]
+    },
+    {
       "key": "autostart",
       "label": "Start with the car",
       "type": "choice",

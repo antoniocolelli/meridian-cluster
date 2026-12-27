@@ -24,7 +24,7 @@ const { OnlineApp, logging } = require('oap-sdk');
 const themes = require('./themes');
 const { Display } = require('./display');
 const { HmiText } = require('./hmi-text');
-const { getLanguage } = require('./i18n');
+const { getLanguage, applyFromSettings } = require('./i18n');
 const { listSheet } = require('./sheet');
 const { qrLogSheet } = require('./qrlog');
 const { SafeBoot, settingNamed } = require('./safeboot');
@@ -721,6 +721,8 @@ async function runInner(impl) {
     const boot = safeBoot.begin();
     if (boot.safe) log.warn('safe mode: ' + boot.fails + ' failed starts in a row, the last ' + (boot.last && boot.last.step) + ': ' + (boot.last && boot.last.error));
     const settings = new Settings(SPEC.settings, { memoryOnly: boot.safe });
+    applyFromSettings(settings);
+    settings.onChange((key) => { if (key === 'language') applyFromSettings(settings); });
     // Stop all (panic.js): every app's work on the car stopped and given back, from any app's settings
     const panic = new Panic(SPEC.id), panicFns = [];
     const onPanic = (fn) => {

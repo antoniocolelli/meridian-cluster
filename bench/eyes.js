@@ -12,6 +12,12 @@ const Scene = require('./scene');
 const A = path.join(__dirname, '..', 'apps', 'meridian_cluster');
 const { Theme } = require(path.join(A, 'theme.js'));
 const atlas = require(path.join(A, 'art', 'atlas.json'));
+const fs = require('fs');
+const localeDir = path.join(__dirname, '..', 'kit', 'runtime', 'locales');
+const CATALOGS = { en: { 'Should be': 'Should be', 'Door open': 'Door open', 'Tailgate open': 'Tailgate open', 'Hood open': 'Hood open', low: 'low' } };
+try { fs.readdirSync(localeDir).forEach((f) => { if (/\.json$/.test(f)) CATALOGS[f.slice(0, -5)] = JSON.parse(fs.readFileSync(path.join(localeDir, f), 'utf8')); }); } catch (e) { /* English pictures only */ }
+const tongue = (name, base) => { if (name === base) return 'en'; const lang = name.slice(base.length); return name.indexOf(base) === 0 && CATALOGS[lang] ? lang : ''; };
+const word = (lang, key) => ((CATALOGS[lang] || CATALOGS.en)[key]) || CATALOGS.en[key];
 
 /* the app makes its layers in a fixed order: the same theme, made here without a connection, gives the names */
 const T = new Theme({ app: 'eyes', socket: '/none', atlas, log: { info() {}, warn() {}, error() {} } });
@@ -33,7 +39,7 @@ const cut = {}; function pieces(set, s) {
   for (const c of s) {
     const k = c.codePointAt(0), n = NAMES[k]; if (n === '<back>' || /^<skip/.test(n)) { moved = true; continue; } if (/^<(rule|set)/.test(n)) continue;
     if (moved && out[out.length - 1]) out.push(''); moved = false; let t = n && n[0] !== '<' ? (/°/.test(n) ? '' : ' ') + n.slice(3) : n || String.fromCodePoint(k - sets.filter((x) => x <= k)[0]);
-    if (/^<fill/.test(t)) { const w = 1 << Number(t.slice(5, -1)); t = ''; out.tank = (out.tank || 0) + w; } if (/^<(pump|outside|icy)>/.test(t)) t = ''; if (t === '<then>') t = 'then'; if (t === '<should>') t = 'Should be '; if (/^<open/.test(t)) t = { door: 'Door open', trunk: 'Tailgate open', hood: 'Hood open' }[t.slice(5, -1)]; if (/^<speaker/.test(t)) t = '<speaker' + t.slice(-2);
+    if (/^<fill/.test(t)) { const w = 1 << Number(t.slice(5, -1)); t = ''; out.tank = (out.tank || 0) + w; } if (/^<(pump|outside|icy)>/.test(t)) t = ''; if (t === '<then>') t = 'then'; if (t && t[0] === '<' && tongue(t.slice(1, -1), 'should')) t = word(tongue(t.slice(1, -1), 'should'), 'Should be') + ' '; if (t && /^<open/.test(t)) { const name = t.slice(1, -1), kind = ['door', 'trunk', 'hood'].filter((k) => tongue(name, 'open' + k))[0], lang = kind && tongue(name, 'open' + kind); t = lang ? word(lang, { door: 'Door open', trunk: 'Tailgate open', hood: 'Hood open' }[kind]) : t; } if (t && /^<low(psi|bar)/.test(t)) { const name = t.slice(1, -1), unit = name.slice(3, 6), lang = tongue(name, 'low' + unit); if (lang) t = ' ' + unit + ' ' + word(lang, 'low'); } if (/^<speaker/.test(t)) t = '<speaker' + t.slice(-2);
     out[out.length - 1] += t;
   }
   return out;

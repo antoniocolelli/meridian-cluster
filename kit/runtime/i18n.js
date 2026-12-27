@@ -1,9 +1,11 @@
 'use strict';
 // Local display translation only. Never use this on signal names, IDs or stored settings.
+const fs = require('fs');
+const path = require('path');
 const locale = require('./locale.json');
-const dict = locale.strings || {};
-const language = locale.language || 'en';
-const localizedValues = new Set(Object.values(dict));
+let dict = locale.strings || {};
+let language = locale.language || 'en';
+let localizedValues = new Set(Object.values(dict));
 const cache = new Map();
 function getLanguage() { return language; }
 // Plural forms live in the locale catalogs: "fault|faults<TAB>ошибка|ошибки|ошибок".
@@ -13,6 +15,7 @@ function getLanguage() { return language; }
 // The rule picks the form index; Node 8 on the car has no Intl.PluralRules.
 const PLURAL_RULES = {
     en: (n) => (n === 1 ? 0 : 1),
+    it: (n) => (n === 1 ? 0 : 1),
     ru: (n) => { // one | few | many
         const mod100 = Math.abs(n) % 100, mod10 = mod100 % 10;
         if (mod100 >= 11 && mod100 <= 14) return 2;
@@ -31,10 +34,9 @@ function plural(n, one, other, lang) {
     const forms = dict[key].split('|'), rule = PLURAL_RULES[lng] || PLURAL_RULES.en;
     return forms[Math.min(rule(n), forms.length - 1)];
 }
-const folded = Object.create(null);
-Object.keys(dict).forEach((key) => { folded[key.toLowerCase()] = dict[key]; });
+let folded = Object.create(null);
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const phrases = Object.keys(dict).filter((s) => s.length >= 4 && s.indexOf('|') < 0).sort((a, b) => b.length - a.length);
+let phrases = [];
 // Spanish: a text found only through a key of another case takes the case the English draws it in:
 // "HARDEST STOP" by "Hardest stop" stays uppercase, "Dial" by "dial" starts with a capital, "shifts" in
 // a sentence by "Shifts" starts small (unless the translation starts with an acronym such as HUD).
@@ -47,7 +49,41 @@ function caseLike(word, text) {
     if (/^[a-z]/.test(word) && text.charAt(1) !== text.charAt(1).toUpperCase()) return text.charAt(0).toLowerCase() + text.slice(1);
     return text;
 }
-const pattern = new RegExp('(^|[^A-Za-z0-9_./])(' + phrases.map(escape).join('|') + ')(?=$|[^A-Za-z0-9_./])', 'gi');
+let pattern = /$^/;
+function rebuild() {
+    localizedValues = new Set(Object.values(dict));
+    cache.clear();
+    folded = Object.create(null);
+    Object.keys(dict).forEach((key) => { folded[key.toLowerCase()] = dict[key]; });
+    phrases = Object.keys(dict).filter((s) => s.length >= 4 && s.indexOf('|') < 0).sort((a, b) => b.length - a.length);
+    pattern = phrases.length ? new RegExp('(^|[^A-Za-z0-9_./])(' + phrases.map(escape).join('|') + ')(?=$|[^A-Za-z0-9_./])', 'gi') : /$^/;
+}
+rebuild();
+function loadCatalog(lang) {
+    if (!lang || lang === 'en') return {};
+    try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'locales', lang + '.json'), 'utf8')); }
+    catch (e) { return lang === (locale.language || 'en') ? (locale.strings || {}) : {}; }
+}
+function known(lang) {
+    if (!lang || lang === 'en') return lang === 'en' || !lang;
+    try { fs.accessSync(path.join(__dirname, 'locales', lang + '.json')); return true; }
+    catch (e) { return lang === (locale.language || 'en'); }
+}
+/** Switch the drawn language. English, and any tag that has locales/<tag>.json, can be chosen while the app runs. */
+function setLanguage(lang) {
+    const next = known(lang) ? (lang || 'en') : 'en';
+    if (next === language && (next === 'en' || Object.keys(dict).length)) return language;
+    language = next;
+    dict = next === 'en' ? {} : loadCatalog(next);
+    if (next !== 'en' && next === (locale.language || 'en')) dict = Object.assign({}, locale.strings || {}, dict);
+    rebuild();
+    return language;
+}
+/** The Language setting, when the app has one. Without it the package keeps the language it was built in. */
+function applyFromSettings(settings) {
+    if (!settings || !settings.item || !settings.item('language')) return language;
+    return setLanguage(settings.get('language'));
+}
 function t(value) {
     const s = String(value == null ? '' : value);
     if (language === 'en') return s;
@@ -73,11 +109,13 @@ function t(value) {
                 .replace(/\bAVG(?=\s+[+-]?\d)/g, 'MED.').replace(/\bACC\b/g, 'ACEL.')
                 // "2 of 3" -> "2 de 3"; "5 min ago" (or a number before a translated "min atrás") -> "hace 5 min"
                 .replace(/(\d) of (?=[~\d])/g, '$1 de ')
-                .replace(/(\d+) ?(s|m|min|h|days|días) (?:ago|atrás)\b/g, (_, n, u) => 'hace ' + n + ' ' + ({ m: 'min', days: 'días' }[u] || u)) : s;
+                .replace(/(\d+) ?(s|m|min|h|days|días) (?:ago|atrás)\b/g, (_, n, u) => 'hace ' + n + ' ' + ({ m: 'min', days: 'días' }[u] || u)) :
+            language === 'it' ? s.replace(/(\d) of (?=[~\d])/g, '$1 di ')
+                .replace(/(\d+) ?(s|m|min|h|days) ago\b/g, (_, n, u) => n + ' ' + ({ m: 'min', days: 'giorni' }[u] || u) + ' fa') : s;
         out = out.replace(pattern, (_, before, word) => before + (dict[word] || caseLike(word, folded[word.toLowerCase()])));
     }
     if (cache.size >= 2048) cache.clear();
     cache.set(s, out);
     return out;
 }
-module.exports = { t, plural, PLURAL_RULES, dict, getLanguage };
+module.exports = { t, plural, PLURAL_RULES, get dict() { return dict; }, getLanguage, setLanguage, applyFromSettings };

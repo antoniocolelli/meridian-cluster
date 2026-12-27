@@ -1,3 +1,5 @@
+English · [Italiano](RELEASE.it.md)
+
 A gauge cluster theme for the BMW X5 (G05) with iDrive 7. The phone's map gets most of the screen, speed and revs sit on two glass panels, with range and fuel use under the speed, and oil and water temperature under the revs. Outside temperature and mileage stand on the line at the bottom. The song, the next turn and calls come and go around them.
 
 ![Meridian with a route](https://raw.githubusercontent.com/Drake1804/meridian-cluster/main/docs/meridian.jpg)

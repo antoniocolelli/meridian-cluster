@@ -13,6 +13,7 @@
 const zlib = require('zlib');
 const { ClusterRender } = require('./cluster_render_client');
 const { Letters } = require('./letters');
+const { t: translate, getLanguage } = require('./kitreq')('i18n');
 const { Glide, Fade, inOut, mono, clamp } = require('./motion');
 const { COLORS, mmss } = require('./model');
 const { FULL } = require('./phonemap');
@@ -271,7 +272,7 @@ class Theme {
     this.note = { car: car(G.note, [1474, 624, 176, 96], 60, { u_at: [NOTE.x + 27 - 1474, 672 - 624, 0.6, 1], u_line: [NOTE.x - 1474, NOTE.y + 11 - 624, NOTE.w, 0.3] }, 14), num: T(G.note, 'n33', [NOTE.x + 62, NOTE.y - UP, 120], C.amber, { z: 14, max: 8 }) };
     this.notice = {
       car: car(G.notice, [CARD.x + 160 - 68, CARD.y - 5, 136, 168], 122, { u_at: [68, 84, 1.22, 0] }, 17),
-      hot: T(G.notice, 'n38', [CARD.x + 40, CARD.y + 127, 440], C.amber, { z: 16, max: 48 }), calm: T(G.notice, 'n38', [CARD.x + 40, CARD.y + 127, 440], C.soft, { z: 16, max: 64 })
+      hot: T(G.notice, 'n38', [CARD.x + 40, CARD.y + 127, 440], C.amber, { z: 16, max: 48 }), calm: T(G.notice, 'n38', [CARD.x + 40, CARD.y + 127, 500], C.soft, { z: 16, max: 64 })
     };
     // the song on the foot line ...
     this.foot = {
@@ -479,7 +480,7 @@ class Theme {
     this.backdrop(music && !V.call, moving ? 550 : 700, late);
     this.fade(G.trip, !V.map && !V.message && !V.notice && !V.sum ? 1 : 0, moving ? 550 : 350, late);
     if (V.hint) { this.write(this.hint, L.put('a27', V.hint)); this.tint(this.hint, this.back.on ? C.soft : C.dim); } this.fade(G.hint, V.hint ? 1 : 0, 550, late);
-    if (G.trip.goal) { const units = [u('distance', 'n33', 'mi', 'km'), L.unit('n33', 'min')]; const p = []; V.trip.forEach((s, i) => p.push([180 * i, 'n33', L.icon(i ? 'timeword' : 'tripword') + L.icon('ruletrip')], [1 + 180 * i, 'n33', L.put('n33', s) + units[i]])); this.write(this.trip, L.line(p)); }
+    if (G.trip.goal) { const units = [u('distance', 'n33', 'mi', 'km'), L.unit('n33', 'min')]; const p = []; V.trip.forEach((s, i) => p.push([180 * i, 'n33', this.said((i ? 'timeword' : 'tripword')) + L.icon('ruletrip')], [1 + 180 * i, 'n33', L.put('n33', s) + units[i]])); this.write(this.trip, L.line(p)); }
     // the card belongs to the song, or to what is wrong with the car. Then the song leaves as it is, and is small again when it comes back
     if (!V.notice) this.morph(card ? 1 : 0, false); else if (this.open && G.foot.goal === 0 && !G.foot.busy) this.morph(0, true);
     if (V.notice) this.tell(V); this.lift(V.notice ? 'notice' : card, false); this.fade(G.card, card || V.notice ? 1 : 0, 420); this.fade(G.notice, V.notice ? 1 : 0, 420);
@@ -517,7 +518,7 @@ class Theme {
   song(V, foot, quiet) {
     const L = this.L, call = V.call, s = V.song, plays = !!call || s.playing, bar = !call && s.len > 0;
     let title = call ? call.title : s.title, sub = call ? call.sub : s.artist; const loud = !call && V.volume !== null && V.volume !== undefined;
-    if (!L.can('t29', title)) { title = L.can('t29', sub) ? sub : call ? 'Phone call' : s.radio ? 'Radio' : 'Music'; if (title === sub) sub = ''; }
+    if (!L.can('t29', title)) { title = L.can('t29', sub) ? sub : call ? translate('Phone call') : s.radio ? translate('Radio') : translate('Music'); if (title === sub) sub = ''; }
     const fill = loud ? V.volume / 100 || -1 : bar ? clamp(s.at / s.len, 0, 1) : -1, began = loud !== this.loud; this.loud = loud;
     if (fill < 0 !== this.last.fill < 0 || Math.abs(fill - this.last.fill) * 528 >= 0.4) { this.turn('song', [fill], fill < 0 || this.last.fill < 0 || !this.V ? 0 : began ? 220 : loud ? 120 : 0, !began); this.last.fill = fill; }
     this.turn('pause', [plays ? 0 : 1], this.V ? 150 : 0);
@@ -535,7 +536,7 @@ class Theme {
     }
     if (quiet) {
       const Q = this.quiet, narrow = !!V.turn, room = narrow ? 390 : 440, d = bar ? 0 : 22; lines(Q, 't48', 'a32', room, false);
-      const w = bar ? room : Math.min(room, Math.max(L.fit('t48', title, room).w, L.fit('a32', call ? 'Incoming call' : sub, room).w)), x = Math.round((narrow ? 940 : 960) - (266 + w) / 2), tx = x + 266;
+      const w = bar ? room : Math.min(room, Math.max(L.fit('t48', title, room).w, L.fit('a32', call ? translate('Incoming call') : sub, room).w)), x = Math.round((narrow ? 940 : 960) - (266 + w) / 2), tx = x + 266;
       this.place(Q.cover, x, 168); this.place(Q.phone, x + 27, 195); this.place(Q.title, tx, 250 + d - Q.title.base); this.place(Q.sub, tx, 296 + d - Q.sub.base); this.place(Q.bar, tx, bar ? 338 : 346, bar ? w : Math.max(w, 260), 4); this.place(Q.times, tx, (bar ? 378 : 390) - Q.times.base);
       this.flag(Q.cover, !call); this.flag(Q.phone, call); this.flag(Q.bar, bar || loud); this.flag(Q.times, bar || loud);
       const grey = this.back.on ? C.soft : C.dim; this.tint(Q.sub, grey); this.tint(Q.times, loud ? C.ink : grey); if (began) this.appear(Q.times);      // lighter where the cover is behind them
@@ -574,14 +575,17 @@ class Theme {
     if (!on && !this.G.card.vis && this.up.b !== 0 && this.up.done()) { this.up.jump(0); this.last.what = false; this.still(g, 'translate'); }
   }
 
+  /* a picture of a word: the one baked for this language, or the English picture */
+  said(name) { const lang = getLanguage(); return (lang !== 'en' && this.L.icon(name + lang)) || this.L.icon(name); }
+
   /* what is wrong with the car, on the card: the tire that is low between the other three, or what is open */
   tell(V) {
     const N = this.notice, L = this.L, t = V.notice === 'tire' ? V.sign.tire : null, c = t && t.bad ? C.red : C.amber, K = CARD.x + 40, x = CARD.x + (t ? 160 : 120), D = V.sign.doors; let hot = [], calm = [];
     this.uniform(this.card.glass, 'u_c', c); this.place(N.car, x - 68, CARD.y - 5 - (!t && D.indexOf('trunk') >= 0 ? 6 : 0)); this.shape(N.car, t, t ? [] : D, c, C.amber); this.tint(N.hot, c); this.tint(N.calm, t ? C.soft : C.ink);
     if (t) {
       t.all.forEach((v, i) => { const low = i === t.i, set = (low ? 'q29' : 'p29') + (i < 2 ? 'up' : ''); (low ? hot : calm).push([x + (i % 2 ? 42 : -40) - K, set, L.put(set, v), i % 2 ? 'left' : 'right']); });
-      hot.push([CARD.x + 268 - K, 'n38', L.put('n38', t.gap) + L.unit('n38', t.unit + ' low')]); calm.push([CARD.x + 269 - K, 's26', L.icon('should') + L.put('s26', t.want)]);
-    } else calm = [[CARD.x + 226 - K, 'n38', L.icon('open' + (D.some((d) => d.length === 2) ? 'door' : D[0]))]];
+      hot.push([CARD.x + 268 - K, 'n38', L.put('n38', t.gap) + (this.said('low' + t.unit) || L.unit('n38', t.unit + ' low'))]); calm.push([CARD.x + 269 - K, 's26', this.said('should') + L.put('s26', t.want)]);
+    } else calm = [[CARD.x + 226 - K, 'n38', this.said('open' + (D.some((d) => d.length === 2) ? 'door' : D[0]))]];
     this.write(N.hot, L.line(hot)); this.write(N.calm, L.line(calm));
   }
   /* the same, small on the foot line. Driving with something open makes it pulse */
@@ -606,7 +610,7 @@ class Theme {
 
   /* the next turn */
   route(t) {
-    this.ways(t); const N = this.next, L = this.L, exit = t.exit ? L.put('exit', 'EXIT ' + t.exit) : '', w = exit ? L.width('exit', exit) + 16 : 0, rx = TX(121) + (exit ? w + 10 : 0);
+    this.ways(t); const N = this.next, L = this.L, exit = t.exit ? L.put('exit', translate('EXIT') + ' ' + t.exit) : '', w = exit ? L.width('exit', exit) + 16 : 0, rx = TX(121) + (exit ? w + 10 : 0);
     this.write(N.arrow, L.line([[0, 'n44', L.icon(t.icon)], [TX(120) - TX(72) + 40, 'n44', L.put('n44', t.dist) + (t.dist ? L.unit('n44', t.unit) : '')]]));
     this.write(N.exit, exit); if (exit) this.place(N.plate, TX(121), 150, w, 28); this.flag(N.plate, exit); this.flag(N.exit, exit);
     this.place(N.road, rx, 174 - N.road.base); this.write(N.road, L.fit('t27', t.road, Math.round(TURN.x + TURN.w + 12) - rx).s);

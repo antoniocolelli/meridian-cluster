@@ -7,6 +7,7 @@
  *   model.view()    everything else, about ten times a second */
 const { turnOf } = require('./turns');
 const { mono, clamp } = require('./motion');
+const { t } = require('./kitreq')('i18n');
 
 const MILE = 1.609344;
 const UNITS = ['unit_speed', 'unit_distance', 'unit_temp', 'unit_fuel'];      // the settings, each 'us' or 'metric'
@@ -104,7 +105,7 @@ class Model {
 
   clock(ms) {                                                // the time of day as the car shows it
     const off = this.o.offset(), d = new Date(ms + (off === null ? 0 : off * 60000)), g = (u, l) => (off === null ? l.call(d) : u.call(d)), D = Date.prototype;
-    const h = g(D.getUTCHours, D.getHours), m = g(D.getUTCMinutes, D.getMinutes), day = DAYS[g(D.getUTCDay, D.getDay)], n = g(D.getUTCDate, D.getDate), mon = MONTHS[g(D.getUTCMonth, D.getMonth)];
+    const h = g(D.getUTCHours, D.getHours), m = g(D.getUTCMinutes, D.getMinutes), day = t(DAYS[g(D.getUTCDay, D.getDay)]), n = g(D.getUTCDate, D.getDate), mon = t(MONTHS[g(D.getUTCMonth, D.getMonth)]);
     return { time: (this.o.set('clock') === '24h' ? two(h) : h % 12 || 12) + ':' + two(m), date: this.metric() ? day + ' ' + n + ' ' + mon : day + ', ' + mon + ' ' + n };
   }
 
@@ -136,8 +137,8 @@ class Model {
 
     // foot line. Of the miles only full ones, as an odometer counts
     V.mileage = c.mileage === null ? null : String(Math.floor(us.distance ? c.mileage / MILE : c.mileage)).replace(/\B(?=(\d{3})+$)/g, ',');
-    const out = this.quiet('out', c.outside, 1), t = this.clock(wall);
-    V.outside = out === null ? null : { num: deg(out), icy: out <= 3 }; V.time = t.time; V.date = t.date;
+    const out = this.quiet('out', c.outside, 1), when = this.clock(wall);
+    V.outside = out === null ? null : { num: deg(out), icy: out <= 3 }; V.time = when.time; V.date = when.date;
     V.trip = [far(F.trip.km), String(Math.floor(F.trip.ms / 60000))];
     V.message = on('messages') && F.messages.on(since); V.stands = F.standing();
 
@@ -150,7 +151,7 @@ class Model {
     const M = this.o.media, song = M.song, call = M.call(), p = song ? M.time() : null;
     V.song = song ? { key: song.key, title: song.title, artist: song.artist, radio: song.radio, playing: M.playing(), at: p ? p.at : 0, len: p ? p.len : 0 } : null;
     if (this.count === null) this.count = M.count; else if (M.count !== this.count) { this.count = M.count; this.openTill = now + 6000; }
-    V.call = call ? { title: call.name || 'Phone call', sub: call.state === 'ringing' ? 'Incoming call' : call.state === 'dialing' ? 'Calling' : call.state === 'held' ? 'On hold' : mmss(call.s), ring: call.state === 'ringing' } : null;
+    V.call = call ? { title: call.name || t('Phone call'), sub: call.state === 'ringing' ? t('Incoming call') : call.state === 'dialing' ? t('Calling') : call.state === 'held' ? t('On hold') : mmss(call.s), ring: call.state === 'ringing' } : null;
     const rings = !!(call && /ing$/.test(call.state)), N = this.notice;
     if (rest || (N.what === 'door' && !go) || (N.what === 'tire' && !tire)) N.till = 0; V.notice = !V.message && !rings && now < N.till ? N.what : '';      // BMW's own words go first, then who calls
     V.card = V.map && !V.message && !V.notice && (now < this.openTill || rings);
@@ -159,7 +160,7 @@ class Model {
     V.next = V.limit && c.next ? c.next.value : null;
     V.turn = on('turns') && !V.sum ? this.next(this.o.nav.next(), now, wall, far) : null;
     // what to say while the map is not there
-    V.hint = !wanted || rest || V.sum || V.map || !map.there ? '' : this.phone !== true ? (now - this.began < 60000 ? 'Waiting for your phone' : '') : now - this.phoneAt > 20000 && !map.bmw && !V.turn ? 'Start a route on your phone' : '';
+    V.hint = !wanted || rest || V.sum || V.map || !map.there ? '' : this.phone !== true ? (now - this.began < 60000 ? t('Waiting for your phone') : '') : now - this.phoneAt > 20000 && !map.bmw && !V.turn ? t('Start a route on your phone') : '';
     return V;
   }
 

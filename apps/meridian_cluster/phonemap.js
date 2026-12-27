@@ -83,7 +83,11 @@ class PhoneMap {
     return 'restart the head unit (Store > Settings), then connect the phone again' + (p.why ? '. CarPlay said: ' + p.why : '');
   }
   /* for the app's page: [words, 0 good or 1 could be better] */
-  words() { return this.from ? ['on the cluster, but small. For the full size: ' + this.why(), 1] : ['on the cluster, in full size', 0]; }
+  words() {
+    const { t } = require('./kitreq')('i18n'), why = this.why(), mark = '. CarPlay said: ', i = why.indexOf(mark);
+    const said = i < 0 ? t(why) : t(why.slice(0, i)) + '. ' + t('CarPlay said') + ': ' + why.slice(i + mark.length);
+    return this.from ? [t('on the cluster, but small. For the full size') + ': ' + said, 1] : [t('on the cluster, in full size'), 0];
+  }
 }
 
 module.exports = { PhoneMap, pictureOf, FULL, SMALL };

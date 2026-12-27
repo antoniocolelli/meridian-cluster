@@ -43,14 +43,20 @@ function headUnit(stage, o) {
     hu.spec = spec; hu.kitDir = kitDir; hu.log = log;
     const fresh = !fs.existsSync(path.join(out, 'settings.json'));
     const settings = hu.settings = new Settings(spec.settings);
+    const i18n = require(path.join(kitDir, 'i18n'));
+    const applyLang = () => { if (i18n.applyFromSettings) i18n.applyFromSettings(settings); };
+    applyLang();
+    settings.onChange((key) => { if (!key || key === 'language') applyLang(); });
     if (o.fresh) {
         try { fs.unlinkSync(settings.file); } catch (e) {}
         settings.values = {};
         for (const s of spec.settings || []) settings.values[s.key] = s.default;
         Object.assign(settings.values, { demo: 'on' }, o.sets);
+        applyLang();
     } else if (live) {
         if (fresh) settings.values.demo = 'on';          // first run: the demo drive
         Object.assign(settings.values, o.sets);
+        applyLang();
     }
 
     let display = null;

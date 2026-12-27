@@ -163,15 +163,22 @@
   line('rule226', 4, 20, 226, 2.4, 0.3); line('rule258', 4, 20, 258, 2.4, 0.3); line('rule166', 1, 11, 166, 2.4, 0.3);      // the mileage's, short and long, and the time's
   line('ruleout', 4, 20, 166, 2.4, 0.3); line('ruleice', 4, 20, 166, 2.4); line('ruletank', 4, 20, 166, 3, 0.2); line('ruleuse', 2, 20, 154, 3, 0.2);
   [0, 1, 2, 3, 4, 5, 6, 7].forEach((i) => pic('fill' + i, 1 << i, (c) => { c.fillStyle = '#fff'; c.fillRect(0, 20, 1 << i, 3); }));      // how full the tank is, put together from these
-  ['Trip', 'Driving time'].forEach((s, i) => pic(['tripword', 'timeword'][i], 0, (c) => { c.font = '500 22px ' + SAIRA; c.fillStyle = '#fff'; c.fillText(s, 1, -34); }, 0.65)); line('ruletrip', 1, 11, 154, 2.4, 0.3);
+  const catalogs = await (await fetch('/locales')).json(), tongues = Object.keys(catalogs).sort();
+  const spoken = (lang, key) => (catalogs[lang] && catalogs[lang][key]) || key;
+  [['tripword', 'Trip'], ['timeword', 'Driving time']].forEach((p) => pic(p[0], 0, (c) => { c.font = '500 22px ' + SAIRA; c.fillStyle = '#fff'; c.fillText(p[1], 1, -34); }, 0.65));
+  tongues.forEach((lang) => [['tripword', 'Trip'], ['timeword', 'Driving time']].forEach((p) => pic(p[0] + lang, 0, (c) => { c.font = '500 22px ' + SAIRA; c.fillStyle = '#fff'; c.fillText(spoken(lang, p[1]), 1, -34); }, 0.65)));
+  line('ruletrip', 1, 11, 154, 2.4, 0.3);
   // moving the pen: to the right as far as each says, and with "back" before it as far to the left
   pic('back', 0, () => {}); for (let i = 0; i < 11; i++) { pic('skip' + i, 1 << i, () => {}); fonts.N.K.push(ICONS.back + ',' + ICONS['skip' + i] + ':' + -(2 << i)); }
 
   /* the drive in three numbers: icons over the number */
   [['bigroad', 'road'], ['bigclock', CLOCK], ['bigpump', 'fuel']].forEach((i) => pic(i[0], 0, at(i[1], 0, -110, 46), 0.84));
   /* what the card of the car says beside it */
-  T.font = '400 26px ' + SAIRA; pic('should', T.measureText('Should be ').width, (c) => { c.font = '400 26px ' + SAIRA; c.fillStyle = '#fff'; c.fillText('Should be', 0, -19); }, 0.77);
-  ['Door open', 'Tailgate open', 'Hood open'].forEach((s, i) => pic('open' + ['door', 'trunk', 'hood'][i], 230, (c) => { c.font = '500 36px ' + SAIRA; c.fillStyle = '#fff'; c.fillText(s, 0, -35); }));
+  const should = (name, s) => { T.font = '400 26px ' + SAIRA; pic(name, T.measureText(s + ' ').width, (c) => { c.font = '400 26px ' + SAIRA; c.fillStyle = '#fff'; c.fillText(s, 0, -19); }, 0.77); };
+  should('should', 'Should be'); tongues.forEach((lang) => should('should' + lang, spoken(lang, 'Should be')));
+  [['door', 'Door open'], ['trunk', 'Tailgate open'], ['hood', 'Hood open']].forEach((p) => pic('open' + p[0], 230, (c) => { c.font = '500 36px ' + SAIRA; c.fillStyle = '#fff'; c.fillText(p[1], 0, -35); }));
+  tongues.forEach((lang) => [['door', 'Door open'], ['trunk', 'Tailgate open'], ['hood', 'Hood open']].forEach((p) => pic('open' + p[0] + lang, 230, (c) => { c.font = '500 36px ' + SAIRA; c.fillStyle = '#fff'; c.fillText(spoken(lang, p[1]), 0, -35); })));
+  tongues.forEach((lang) => ['psi', 'bar'].forEach((unit) => { const s = unit + ' ' + spoken(lang, 'low'); T.font = '500 ' + (38 * 0.66) + 'px ' + SAIRA; const gap = 38 * 0.2; pic('low' + unit + lang, gap + T.measureText(s).width, (c) => { c.font = T.font; c.fillStyle = '#fff'; c.fillText(s, gap, -53); }, 0.64); }));
 
   /* a speaker for the volume: silent, low, loud. s: the size of the number beside it */
   const speaker = (font, s, k) => { const name = 'speaker' + font + k; ICONS[name] = next; glyph(font, next++, s * 1.38, (c) => draw32(c, -2, -s * 0.94, s * 1.2, '#fff', (g) => {

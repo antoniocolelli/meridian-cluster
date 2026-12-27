@@ -23,6 +23,7 @@ const path = require('path');
 const zlib = require('zlib');
 const qr = require('./qr');
 const { pill, TOP } = require('./sheet');
+const { t: tr } = require('./i18n');
 
 const SIZES = {
     // (on the car's 1920 x 720 screen: about 6, 5 and 3 screen pixels a module; version 23 is left out, a common
@@ -159,11 +160,11 @@ function qrLogSheet(opts) {
     };
     // the buttons, in the controller's order: turning moves along them, pressing uses one (Next first)
     const BUTTONS = [
-        { id: 'prev', label: () => 'Previous', run: () => { turn(-1); return null; } },
-        { id: 'next', label: () => 'Next', run: () => { turn(1); return null; } },
-        { id: 'size', label: () => 'Size: ' + SIZES[st.size].label, run: () => { nextSize(); return null; } },
-        { id: 'refresh', label: () => 'Refresh', run: () => { load(); return null; } },
-        { id: 'back', label: () => 'Back', run: () => 'close' },
+        { id: 'prev', label: () => tr('Previous'), run: () => { turn(-1); return null; } },
+        { id: 'next', label: () => tr('Next'), run: () => { turn(1); return null; } },
+        { id: 'size', label: () => tr('Size') + ': ' + tr(SIZES[st.size].label), run: () => { nextSize(); return null; } },
+        { id: 'refresh', label: () => tr('Refresh'), run: () => { load(); return null; } },
+        { id: 'back', label: () => tr('Back'), run: () => 'close' },
     ];
     st.focus = 1;
     const code = (i) => st.codes[i] || (st.codes[i] = qr.encode(st.list[i], { version: SIZES[st.size].version, ecl: 'L' }));
@@ -197,9 +198,9 @@ function qrLogSheet(opts) {
             }
             // the text and the buttons on the right
             const tx = x0 + box + 50, tw = 1600 - 40 - tx;
-            r.text(o.title || 'QR log', tx, TOP + 46, 34, t.text, { font: 'bold' });
-            r.text('Page ' + (st.page + 1) + ' of ' + st.list.length, tx, TOP + 92, 26, t.text);
-            const help = o.help || ['Take a photo of every page and add', 'the photos to your issue on GitHub.', 'The newest lines are on page 1.'];
+            r.text(o.title || tr('QR log'), tx, TOP + 46, 34, t.text, { font: 'bold' });
+            r.text(tr('Page') + ' ' + (st.page + 1) + ' ' + tr('of') + ' ' + st.list.length, tx, TOP + 92, 26, t.text);
+            const help = o.help || [tr('Take a photo of every page and add'), tr('the photos to your issue on GitHub.'), tr('The newest lines are on page 1.')];
             // (a phone's QR reader shows gibberish after the first line: the log is compressed, we decode the photos)
             help.forEach((h, i) => r.text(h, tx, TOP + 138 + i * 32, 22, t.dim));
             // the buttons: the controller's one lit (Next until the controller moves it)
@@ -210,7 +211,7 @@ function qrLogSheet(opts) {
                 pill(r, t, x, y, w, 50, b.label(), i === st.focus);
                 targets.push({ x: x, y: y - 6, w: w, h: 62, act: () => { st.focus = i; return b.run(); } });
             });
-            r.text(st.size === 'small' ? 'Small: more text per code, hold the phone steady.' : st.size === 'large' ? 'Large: easiest to scan, more pages.' : 'Too hard to scan? Try Size: Large.',
+            r.text(st.size === 'small' ? tr('Small: more text per code, hold the phone steady.') : st.size === 'large' ? tr('Large: easiest to scan, more pages.') : tr('Too hard to scan? Try Size: Large.'),
                 tx, Math.min(bottom - 8, ky + 92), 20, t.dim);
             return targets;
         },
