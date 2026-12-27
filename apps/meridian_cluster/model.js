@@ -7,7 +7,7 @@
  *   model.view()    everything else, about ten times a second */
 const { turnOf } = require('./turns');
 const { mono, clamp } = require('./motion');
-const { t } = require('./kitreq')('i18n');
+const { t, getLanguage } = require('./kitreq')('i18n');
 
 const MILE = 1.609344;
 const UNITS = ['unit_speed', 'unit_distance', 'unit_temp', 'unit_fuel'];      // the settings: 'us' or 'metric', and fuel also 'kml'
@@ -16,6 +16,11 @@ const TANK = 83;                                             // liters in the X5
 const OIL = { min: -10, warm: 79, high: 122, max: 130, end: 138 }, WATER = { min: -10, warm: 72, high: 112, max: 118, end: 124 };
 const ICE = [143, 208, 255], SILVER = [212, 218, 226], COPPER = [214, 152, 106], AMBER = [255, 172, 38], RED = [255, 70, 56];
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/* short date of this language. English: Sun, Dec 27, or Sun 27 Dec when every unit is metric. Italian: Dom 27 Dic, whatever the units */
+const DATE = {
+  en: (day, n, mon, metric) => (metric ? day + ' ' + n + ' ' + mon : day + ', ' + mon + ' ' + n),
+  it: (day, n, mon) => day + ' ' + n + ' ' + mon
+};
 
 const k01 = (v) => clamp(v, 0, 1);
 const mix = (a, b, k) => a + (b - a) * k;
@@ -109,7 +114,7 @@ class Model {
   clock(ms) {                                                // the time of day as the car shows it
     const off = this.o.offset(), d = new Date(ms + (off === null ? 0 : off * 60000)), g = (u, l) => (off === null ? l.call(d) : u.call(d)), D = Date.prototype;
     const h = g(D.getUTCHours, D.getHours), m = g(D.getUTCMinutes, D.getMinutes), day = t(DAYS[g(D.getUTCDay, D.getDay)]), n = g(D.getUTCDate, D.getDate), mon = t(MONTHS[g(D.getUTCMonth, D.getMonth)]);
-    return { time: (this.o.set('clock') === '24h' ? two(h) : h % 12 || 12) + ':' + two(m), date: this.metric() ? day + ' ' + n + ' ' + mon : day + ', ' + mon + ' ' + n };
+    return { time: (this.o.set('clock') === '24h' ? two(h) : h % 12 || 12) + ':' + two(m), date: (DATE[getLanguage()] || DATE.it)(day, n, mon, this.metric()) };
   }
 
   /* since: while the light welcomes the driver, only messages that have come after it began count */

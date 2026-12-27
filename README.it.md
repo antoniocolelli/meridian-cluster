@@ -64,7 +64,7 @@ Il ramo `main` funziona anche come sorgente. L'auto allora costruisce l'app da s
 | Spazio per i messaggi BMW | acceso, spento |
 | Serbatoio | 83 litri, o qualsiasi misura da 35 a 90 |
 
-La lingua cambia la pagina, le impostazioni e le parole che il cluster può disegnare. Parte da English. Un'altra lingua è un catalogo in `kit/runtime/locales`, una scelta nell'impostazione Lingua, e le figure del cluster rifatte da quel catalogo. La strada fino a una svolta è nell'unità scelta per le distanze, qualunque cosa conti il telefono. Un limite di velocità resta il numero sul cartello. La data ha il giorno prima del mese quando tutte e quattro le unità sono metriche. km/l conta come metrica.
+La lingua cambia la pagina, le impostazioni e le parole che il cluster può disegnare. Parte da English. Un'altra lingua è un catalogo in `kit/runtime/locales`, una scelta nell'impostazione Lingua, e le figure del cluster rifatte da quel catalogo. La strada fino a una svolta è nell'unità scelta per le distanze, qualunque cosa conti il telefono. Un limite di velocità resta il numero sul cartello. In inglese la data è Sun, Dec 27, oppure Sun 27 Dec quando tutte e quattro le unità sono metriche. km/l conta come metrica. In italiano è sempre Dom 27 Dic.
 
 ## Un'altra auto
 

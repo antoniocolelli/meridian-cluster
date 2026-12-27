@@ -108,6 +108,11 @@ test('units: what an earlier version saved', async () => {
   await app({ saved: { units: 'us' }, restart: true }); await reads(DRIVE, 9000); v = (await call('GET', '/state')).settings.values; if (Object.keys(METRIC).some((k) => v[k] !== 'us')) throw new Error('the settings are now ' + JSON.stringify(v));
 });
 test('settings: true speed or as BMW shows it', async () => { await set({ speed: 'true' }); await reads({ speed: '28' }); await set({ speed: 'bmw' }); await reads({ speed: '30' }); });
+test('settings: Italian date order', async () => {
+  const it = /^(Dom|Lun|Mar|Mer|Gio|Ven|Sab) \d{1,2} (Gen|Feb|Mar|Apr|Mag|Giu|Lug|Ago|Set|Ott|Nov|Dic)$/;
+  await set({ language: 'it' }); await reads({ date: it }); await set(METRIC); await reads({ date: it });
+  await set({ language: 'en', unit_speed: 'us', unit_distance: 'us', unit_temp: 'us', unit_fuel: 'us' }); await reads({ date: DRIVE.date });
+});
 test('settings: 24-hour clock', async () => {
   // the right hour, not only two digits: before midnight 11:59 has those as well. The arrival is 12 minutes away
   const hour = (...min) => (t) => min.some((m) => { const h = new Date(Date.now() + m * 60000).getHours(); return new RegExp('^' + (h < 10 ? '0' : '') + h + ':\\d\\d$').test(t); });
