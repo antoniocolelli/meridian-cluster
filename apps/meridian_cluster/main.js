@@ -3,7 +3,7 @@
  * reads the car (feed.js), the phone's song, calls and turns (media.js, nav.js), decides what to show (model.js) and
  * hands that to the theme (theme.js), ten times a second; speed and revs go straight through.
  *
- * It never writes to the car. It comes when somebody has got in and the doors are shut, or with the ignition where the car says nothing about that.
+ * It reads the car. The right roller opens the song card; previous, pause and next go to the phone's player. Nothing goes to the car's control units. It comes when somebody has got in and the doors are shut, or with the ignition where the car says nothing about that.
  * Switched off, it stays until the driver has left the car or the cluster goes dark. It leaves, and BMW's own gauges are back, when the car says that nobody is in it, when the speed stops coming, when the
  * drawing service is gone, on "Stop theme" and on the Store's "Stop all". It also leaves the screen to another theme:
  * two at once would cover each other. */
@@ -22,6 +22,7 @@ const { Model, UNITS } = require('./model');
 const { Start } = require('./start');
 const { Theme } = require('./theme');
 const { mono } = require('./motion');
+const wheelKit = require('./kit/wheel');
 
 const APP = 'meridian_cluster';
 const SOCKET = process.env.HUD_CLUSTER_SOCKET || '/dev/shm/cluster-render/render.sock';
@@ -43,8 +44,39 @@ function engine(c) {
     onRpm: () => { if (theme && theme.shown) safe('revs', () => { last = model.revs(); theme.revs(last); }); } });
   const media = new Media({ signals: c.signals, log, dir: COVERS, onCover: (picture, song) => { if (theme) safe('cover', () => theme.cover(picture, song.radio)); } });
   const map = new PhoneMap({ log, live: () => theme !== null && theme.live, drawn: () => (theme ? theme.mapper : { at: 0, there: true }) });
+  const pick = { on: false, at: 2, till: 0, press: false, menu: false };
+  const PICK = 4000;
+  const hold = (on) => { if (c.wheel) try { c.wheel.hold(on); } catch (e) { log.warn('wheel: ' + (e && e.message || e)); } };
+  const shut = () => { pick.on = false; };
+  const open = (step) => {
+    if (!theme || !theme.shown || media.call()) { shut(); return; }
+    if (!pick.on) pick.at = step > 0 ? 2 : step < 0 ? 0 : 1;
+    else if (step) pick.at = Math.max(0, Math.min(2, pick.at + (step > 0 ? 1 : -1) * Math.min(2, Math.abs(step))));
+    pick.on = true; pick.till = mono() + PICK;
+  };
   const model = new Model({ feed, media, set, offset: () => clock.offset(), map: () => map.now(),
+    pick: () => (pick.on ? { at: pick.at, title: media.song ? media.song.title : '', artist: media.song ? media.song.artist : '', radio: !!(media.song && media.song.radio) } : null),
     nav: { phone: () => phone, next: () => (turns ? turns.view('route').show : null) } });
+  if (c.signals) c.signals.watch(wheelKit.IFACE, '1', {
+    statusRotarySteps: (v) => {
+      const s = wheelKit.steps(v && v.operationStepsKnurlSteeringWheel !== undefined ? v.operationStepsKnurlSteeringWheel : v);
+      if (s === null || s === 0) return;
+      open(s);
+    },
+    statusRotaryPress: (v) => {
+      const p = wheelKit.pressed(v && v.operationPushButtonKnurlSteeringWheel !== undefined ? v.operationPushButtonKnurlSteeringWheel : v);
+      if (p === null) return;
+      const down = p && !pick.press; pick.press = p;
+      if (!down || !pick.on) return;
+      pick.till = mono() + PICK; if (pick.at === 1) media.pause(); else media.skip(pick.at > 1 ? 1 : -1);
+    },
+    statusSpecialFunctionButton: (v) => {
+      const p = wheelKit.pressed(v && v.operationPushButtonSpecialFunction !== undefined ? v.operationPushButtonSpecialFunction : v);
+      if (p === null) return;
+      const down = p && !pick.menu; pick.menu = p;
+      if (down) open(0);
+    },
+  }, log).then((s) => { if (s && s.error) log.info('wheel: ' + String(s.error).slice(0, 120)); }, (e) => log.warn('wheel: ' + (e && e.message || e)));
   const began = new Start({ log, app: BORN, unit: UNIT });
   safe('signals', () => feed.start());                       // first in the queue: speed and revs
   setImmediate(() => safe('signals', () => {
@@ -70,7 +102,9 @@ function engine(c) {
       if (feed.bye && feed.resting()) { feed.bye = false; if (!no && !feed.ajar() && !feed.messages.on()) theme.leave(now); }
       if (theme.leaving && !no && feed.isOff() && !feed.messages.on(theme.play.at)) { theme.tick(now); if (theme.leaving) return; } else if (theme.leaving) theme.stay();
       if (theme.shown && feed.fresh && feed.isOff() && (theme.cut || feed.ajar())) { theme.again(); feed.came = true; return; }
-      const first = !no && !theme.shown; theme.show(!no, feed.fresh && feed.standing() && !feed.ajar()); if (no) { if (theme.trouble) feed.fresh = false; return; }
+      const first = !no && !theme.shown; theme.show(!no, feed.fresh && feed.standing() && !feed.ajar()); if (no) { shut(); hold(false); if (theme.trouble) feed.fresh = false; return; }
+      hold(!media.call());
+      if (pick.on && (mono() > pick.till || media.call())) shut();
       feed.came = false;                                     // one try each time somebody gets in
       theme.speed(model.speed());
       const r = model.revs(); if (first || r.rpm !== last.rpm || r.over !== last.over) { last = r; theme.revs(r); }       // the revs stopped coming, or the oil got warmer
@@ -91,6 +125,7 @@ function engine(c) {
     if (!theme) return;
     clearInterval(timer); timer = null; const t = theme; theme = null; why = 'stopped';
     try { t.show(false); } catch (e) { /* the connection is gone */ }
+    shut(); hold(false);
     try { t.close(); } catch (e) { /* closed already */ }
     log.info('theme: stopped');
   }

@@ -6,6 +6,10 @@ Un tema per il quadro strumenti della BMW X5 (G05) con iDrive 7. La mappa del te
 
 Finora gira in una sola auto, una X5 xDrive40i. Ogni versione passa anche da un banco di prova, sulla versione di Node che ha l'auto.
 
+**Novità in 0.1.16**
+
+- **La rotella destra.** Scorri, e Meridian mostra il brano in riproduzione, con Precedente, Pausa e Successiva. Quella che la pressione prende sta tra parentesi. Premi la rotella per prenderla. Mentre il brano è in pausa, Pausa diventa Riprendi. La scheda se ne va dopo qualche secondo di quiete.
+
 **Novità in 0.1.15**
 
 - **Corretto: Meridian poteva restare via finché l'auto non si muoveva.** Un'auto ferma dice la velocità solo quando cambia. Se la prima lettura falliva all'avvio, gli strumenti BMW restavano finché non partivi. Ora Meridian chiede di nuovo finché non ha una velocità.

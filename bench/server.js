@@ -68,7 +68,7 @@ function start() {
   p.on('message', (m) => {
     if (m.t === 'log') say(m.l, m.s);
     else if (m.t === 'ready') say('info', 'the app runs on Node ' + (node = m.node));
-    else if (m.t === 'query') { const v = car.query(); setTimeout(() => { if (p.connected) p.send({ t: 'reply', id: m.id, v }); }, 30); } else if (m.t === 'settings') { settings = { schema: m.schema, values: m.values }; tell('settings', settings); } else if (m.t === 'load') load = m; else if (m.t === 'soft') { soft = m.png; said = m.said; tell('soft', { png: m.png }); }
+    else if (m.t === 'query') { const v = car.query(); setTimeout(() => { if (p.connected) p.send({ t: 'reply', id: m.id, v }); }, 30); } else if (m.t === 'skip' && m.action === 'RELEASE') { if (m.button === 'PAUSE') car.holdPlay(false); else if (m.button === 'PLAY') car.holdPlay(true); else car.skip(m.button === 'ITEM_PREV' ? -1 : 1); } else if (m.t === 'settings') { settings = { schema: m.schema, values: m.values }; tell('settings', settings); } else if (m.t === 'load') load = m; else if (m.t === 'soft') { soft = m.png; said = m.said; tell('soft', { png: m.png }); }
   });
   p.on('error', (e) => { if (e.code !== 'EPIPE' && e.code !== 'ERR_IPC_CHANNEL_CLOSED') say('error', 'the app: ' + e.message); });      // it ended while something was on its way to it
   p.on('exit', (code, sig) => { if (app === p) app = null; appState = 'ended, code ' + code + (sig ? ' ' + sig : ''); say(code ? 'error' : 'info', 'the app ' + appState); tell('app', { s: appState }); });

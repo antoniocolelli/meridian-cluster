@@ -156,6 +156,8 @@ class Model {
     if (rest || (N.what === 'door' && !go) || (N.what === 'tire' && !tire)) N.till = 0; V.notice = !V.message && !rings && now < N.till ? N.what : '';      // BMW's own words go first, then who calls
     V.card = V.map && !V.message && !V.notice && (now < this.openTill || rings);
     V.volume = F.volume.n !== null && now - F.volume.at < SHOW.volume ? F.volume.n : null;
+    const pick = this.o.pick && this.o.pick();
+    V.pick = pick && !V.call && !V.message && !V.notice && !V.sum ? pick : null;
 
     V.next = V.limit && c.next ? c.next.value : null;
     V.turn = on('turns') && !V.sum ? this.next(this.o.nav.next(), now, wall, far) : null;

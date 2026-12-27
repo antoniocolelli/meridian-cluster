@@ -288,7 +288,7 @@ class Theme {
       cover: part(E(G.foot, S.COVER, [646, 650, 104, 104], { z: 16, on: false, cover: COVER.card, px: 0, py: 0, sx: k.cover, sy: k.cover, u: { u_rad: [8] }, links: { u_pause: 'pause' } }), [58, -72], [k.cover, k.cover]),
       phone: part(E(G.foot, S.CALL, [612, 616, 122, 122], { z: 16, on: false, time: true, cell: 'phone38', sx: k.phone, sy: k.phone, u: { u_rad: [38.48], u_out: [52], u_ring: [0] } }), [83, -47], [k.phone, k.phone]),
       title: part(T(G.foot, 't35', [716, 673, 330], C.ink, { z: 16, on: false, px: 0, py: 49, sx: k.title, sy: k.title }), [114, -59], [k.title, k.title]),
-      sub: part(T(G.foot, 'a27', [716, 700, 330], C.dim, { z: 16, on: false, px: 0, py: 34, sx: k.sub, sy: k.sub }), [114, -51], [k.sub, k.sub]),
+      sub: part(T(G.foot, 'a27', [716, 700, 470], C.dim, { z: 16, on: false, px: 0, py: 34, sx: k.sub, sy: k.sub }), [114, -51], [k.sub, k.sub]),
       bar: part(E(G.foot, S.BAR, [646, 709, 320, 3], { z: 16, on: false, px: 0, py: 0, sx: 1.65, sy: 1, u: { u_t: [1, 1, 1, 0.2], u_f: C.copper.concat(1) }, links: { u_fill: 'song' } }), [184, -37], [1.65, 1])
     };
 
@@ -475,7 +475,7 @@ class Theme {
     this.write(this.date, L.put('t22', V.date)); this.write(this.time, L.icon('rule166') + L.put('n33', V.time));
     if (V.message !== this.message) { this.message = V.message; this.messageAt = now; if (!V.message) { this.cr.cutout('panel', null, 1); this.hole = false; } }
     if (V.message && !this.hole && now - this.messageAt > 280) { this.hole = true; this.cr.cutout('panel', MESSAGE, 1); }
-    const who = V.call || V.song, foot = !!(V.map && who && !V.message && !V.notice), music = !!(!V.map && who), quiet = music && !V.sum, card = foot && V.card;
+    const who = V.call || V.song, foot = !!(V.map && who && !V.message && !V.notice), music = !!(!V.map && who), quiet = music && !V.sum, card = foot && (V.card || V.pick);
     this.fade(G.foot, foot ? 1 : 0, moving ? 825 : 350, moving && V.map ? 275 : 0); this.fade(G.quiet, quiet ? 1 : 0, moving ? 550 : 350, late);
     this.backdrop(music && !V.call, moving ? 550 : 700, late);
     this.fade(G.trip, !V.map && !V.message && !V.notice && !V.sum ? 1 : 0, moving ? 550 : 350, late);
@@ -485,7 +485,7 @@ class Theme {
     if (!V.notice) this.morph(card ? 1 : 0, false); else if (this.open && G.foot.goal === 0 && !G.foot.busy) this.morph(0, true);
     if (V.notice) this.tell(V); this.lift(V.notice ? 'notice' : card, false); this.fade(G.card, card || V.notice ? 1 : 0, 420); this.fade(G.notice, V.notice ? 1 : 0, 420);
     if (V.sign) this.mark(V.sign); this.fade(G.note, V.sign && !V.notice ? 1 : 0, 350);
-    if (who) this.song(V, foot, quiet); if (V.sum) this.drive(V.sum, us); this.fade(G.sum, V.sum ? 1 : 0, 500);
+    if (who) this.song(V, foot, quiet); if (V.pick && who && !V.call) this.choose(V, foot, quiet); if (V.sum) this.drive(V.sum, us); this.fade(G.sum, V.sum ? 1 : 0, 500);
 
     if (V.turn) this.route(V.turn); this.fade(G.turn, V.turn ? 1 : 0, 350); this.fade(G.lanes, V.turn && (V.turn.lanes || V.turn.then) ? 1 : 0, 350);
     this.V = V; this.quick = false;
@@ -542,6 +542,15 @@ class Theme {
       const grey = this.back.on ? C.soft : C.dim; this.tint(Q.sub, grey); this.tint(Q.times, loud ? C.ink : grey); if (began) this.appear(Q.times);      // lighter where the cover is behind them
       if (loud) this.write(Q.times, level('N', 'n33')); else if (bar) this.write(Q.times, L.line([[0, 'n25', L.put('n25', mmss(s.at))], [Math.round(w), 'n25', L.put('n25', '-' + mmss(s.len - s.at)), 'right']]));
     }
+  }
+
+  /* the right roller: previous, pause or resume, and the next track, where the artist was. The chosen one stands in brackets: that is the one a press takes */
+  choose(V, foot, quiet) {
+    const L = this.L, words = [translate('Previous'), V.song && V.song.playing ? translate('Pause') : translate('Resume'), translate('Next track')];
+    const line = words.map((w, i) => (i === V.pick.at ? '[' + w + ']' : w)).join('   ');
+    const show = (w, set, room) => { const full = L.put(set, line), one = '[' + words[V.pick.at] + ']'; this.write(w, L.fit(set, L.width(set, full) > room ? one : line, room).s); this.tint(w, C.ink); };
+    if (foot) { show(this.card.sub, 'a27', 458); show(this.foot.sub, 'a24', 459); }
+    if (quiet) show(this.quiet.sub, 'a32', V.turn ? 390 : 440);
   }
 
   /* the cover behind the music. It is made when it is about to be seen, so it costs nothing while the map is there. A new one

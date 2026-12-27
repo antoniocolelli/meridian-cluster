@@ -2,7 +2,7 @@
   "id": "meridian_cluster",
   "title": "Meridian",
   "description": "A map-first gauge cluster theme for the X5: the phone's map across the screen, speed and revs on two glass panels, oil and water temperature, the song and the next turn. Needs the cluster renderer and Maps on cluster.",
-  "version": "0.1.15",
+  "version": "0.1.16",
   "vendor": "custom",
   "license": "GPL-3.0-or-later",
   "loggingId": "OAMR",
@@ -130,6 +130,9 @@
     "de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer": {
       "_optional": "the phone's song, its cover, playing or paused",
       "_instances": "CarPlayMedia",
+      "_methods": [
+        "sendButtonEvent"
+      ],
       "currentItemMetadata": "rs",
       "playerState": "rs",
       "currentItemTime": "rs"
@@ -143,6 +146,13 @@
       "_instances": "*",
       "name": "rs",
       "number": "rs"
+    },
+    "de.bmw.infotainment.controlelements.SteeringWheelPushButton": {
+      "_optional": "the right roller, for the song menu on the cluster",
+      "_instances": "1",
+      "statusRotaryPress": "rs",
+      "statusRotarySteps": "rs",
+      "statusSpecialFunctionButton": "rs"
     }
   },
   "screens": [

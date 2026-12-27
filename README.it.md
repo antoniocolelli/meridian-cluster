@@ -84,7 +84,7 @@ Il banco costruisce l'app come fa lo Store, la fa girare contro un'auto finta e 
 node bench/server.js
 ```
 
-Poi apri http://localhost:8078. I pulsanti scelgono percorsi, eventi, modalità e impostazioni.
+Poi apri http://localhost:8078. I pulsanti scelgono percorsi, eventi, modalità e impostazioni. Rotella su, Rotella giù e Pressione rotella sono la rotella destra del volante.
 
 ```bash
 node bench/test.js
@@ -164,7 +164,7 @@ node tools/publish.js --dry-run
 
 ## Regole che il codice tiene
 
-- Ascolta soltanto. Non manda nulla alle centraline dell'auto.
+- Legge l'auto. La rotella destra apre la scheda del brano, e precedente, pausa o successiva va al lettore del telefono. Nulla va alle centraline dell'auto.
 - Gli avvisi BMW vengono prima: la riga in basso si apre per loro.
 - Un avviso su uno pneumatico o una porta mostra solo ciò che l'auto stessa manda. L'avviso BMW viene prima e conta ancora.
 - Un valore che non arriva lascia il suo posto vuoto. Nulla è indovinato, con un'eccezione: un'auto spenta che non manda velocità mostra 0.

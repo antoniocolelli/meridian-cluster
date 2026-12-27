@@ -96,8 +96,9 @@
     "_seen": "G05 G20 G30", "_instances": ["HMI_CID"],
     "mainMenuMetadata": "rs", "playerMetadata": "rs", "trackProgress": "rs"
   },
-  "de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer": {
-    "_seen": "G20 G42", "_instances": ["CarPlayMedia"],
+    "de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer": {
+    "_seen": "G20 G42. sendButtonEvent: G30, github.com/jaimeen77-cmyk/apps, tests/cluster_redline/fixtures/cars/id65-g30-2026-12-02/services.txt", "_instances": ["CarPlayMedia"],
+    "_methods": ["sendButtonEvent"],
     "currentItemMetadata": "rs", "playerState": "rs", "currentItemTime": "rs"
   },
   "de.bmw.infotainment.connectivity.telephony.ConnectivityAggregator": {
@@ -107,5 +108,10 @@
   "de.bmw.infotainment.connectivity.telephony.VoiceCall": {
     "_seen": "G20 G42", "_instances": ["Call1", "Call2", "Call3", "Call4", "Call5", "Call6", "Call7", "Call8", "Call9"],
     "name": "rs", "number": "rs"
+  },
+  "de.bmw.infotainment.controlelements.SteeringWheelPushButton": {
+    "_seen": "G30. github.com/jaimeen77-cmyk/apps, tests/cluster_redline/fixtures/cars/id65-g30-2026-12-02/services.txt: the list itself",
+    "_instances": ["1"],
+    "statusRotaryPress": "rs", "statusRotarySteps": "rs", "statusSpecialFunctionButton": "rs"
   }
 }

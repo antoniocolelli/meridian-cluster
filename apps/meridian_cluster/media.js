@@ -207,6 +207,21 @@ class Media {
     return !this.progress || mono() - this.movedAt < 2600;    // a source that never says "paused": its time stands still
   }
 
+  /* a button on the phone's player. Press and release, as the steering wheel does. Titles stay out of the log */
+  button(name, said) {
+    const S = this.o.signals;
+    if (!S || !S.proxy || !S.call) return Promise.resolve();
+    return Promise.resolve().then(() => S.proxy(PLAYER, 'CarPlayMedia')).then((p) => S.call(p, 'sendButtonEvent', { button: name, action: 'PRESS' })
+      .then(() => S.call(p, 'sendButtonEvent', { button: name, action: 'RELEASE' }))).then((v) => {
+      const err = v && typeof v === 'object' ? v.EntError || v.error : v;
+      this.log.info('media: ' + said + (err && err !== 'OK' ? ' (' + String(err).slice(0, 40) + ')' : ''));
+    }).catch((e) => this.log.info('media: ' + said + ' failed (' + String(e && e.message || e).slice(0, 80) + ')'));
+  }
+  /* previous (-1) or next (1) track */
+  skip(dir) { return this.button(dir > 0 ? 'ITEM_NEXT' : 'ITEM_PREV', dir > 0 ? 'next' : 'previous'); }
+  /* pause while it plays, play while it is paused */
+  pause() { const on = this.playing(); return this.button(on ? 'PAUSE' : 'PLAY', on ? 'pause' : 'play'); }
+
   call() {
     if (!this.callState) return null;
     const age = mono() - this.callAt; if (/ing$/.test(this.callState) && age > 120000) return null;      // the end of it got lost

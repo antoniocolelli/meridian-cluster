@@ -425,6 +425,21 @@ test('doors: open while it stands, and while it drives', async () => {
 test('doors: a low tire and an open door', async () => {
   await still(Object.assign({ open: ['RR'], tires: LOW }, STANDS)); await reads({ 'on.notice': true, low: '31', 'on.note': null }); await still({ open: ['RR'], tires: LOW }); await reads({ calm: 'Door open', low: null }, 9000); await still({});
 });
+const WHEEL = 'de.bmw.infotainment.controlelements.SteeringWheelPushButton';
+const roll = (n) => car({ raw: [[WHEEL, 'statusRotarySteps', n], [WHEEL, 'statusRotarySteps', 127]] });
+const pressRoller = () => car({ raw: [[WHEEL, 'statusRotaryPress', 1], [WHEEL, 'statusRotaryPress', 0]] });
+test('roller: the right one opens the song, and the press goes to the next', async () => {
+  await still({}); await reads(DRIVE, 9000); await roll(128); await reads({ 'on.card': true, 'card.title': 'Paper Lanterns', 'card.sub': ['Previous   Pause   [Next track]', 'ink'] });
+  await roll(126); await reads({ 'card.sub': 'Previous   [Pause]   Next track' }); await roll(126); await reads({ 'card.sub': '[Previous]   Pause   Next track' }); await roll(128); await roll(128); await reads({ 'card.sub': 'Previous   Pause   [Next track]' }); await pressRoller(); await reads({ 'card.title': 'Slow Tide' }, 5000);
+  await reads({ 'card.sub': (v) => !/Next track|Pause|Previous/.test(String(v)) }, 6000); await still({}); await reads(DRIVE, 9000);
+});
+test('roller: pause, then resume', async () => {
+  await still({}); await reads(DRIVE, 9000); await roll(128); await roll(126); await reads({ 'card.sub': 'Previous   [Pause]   Next track' }); await pressRoller(); await reads({ 'dial.pause': 1, 'card.sub': 'Previous   [Resume]   Next track' }, 5000);
+  await pressRoller(); await reads({ 'dial.pause': 0, 'card.sub': 'Previous   [Pause]   Next track' }, 5000); await still({}); await reads(DRIVE, 9000);
+});
+test('roller: a call keeps the card away', async () => {
+  await still({ call: { name: 'Anna', t: 3 } }); await reads({ 'foot.title': 'Anna' }, 4000); await roll(128); await stays('the call stays on the line', (s) => s['foot.title'] === 'Anna' && !/Next track/.test(String(s['card.sub'] || '')), 800); await still({}); await reads(DRIVE, 4000);
+});
 test('volume: while somebody turns it', async () => {
   await still({ volume: 20 }); await app({ restart: true }); await reads(DRIVE, 9000); await stays('how loud it is at the start is no news', (s) => s['foot.sub'] === 'Mira Holt', 1500); await car({ go: { volume: 21 } }); await reads({ 'foot.title': ['Paper Lanterns', 'ink'], 'foot.sub': ['<speaker1>21', 'ink'] }, 900);
   await car({ go: { volume: 62 } }); await reads({ 'foot.sub': '<speaker2>62' }, 900); await reads({ 'foot.sub': ['Mira Holt', 'dim'] }, 3800); await car({ go: { volume: 0 } }); await reads({ 'foot.sub': '<speaker0>0' }, 900);
@@ -663,7 +678,7 @@ test('trouble: the app crashes', async () => { await app({ crash: true }); await
 const CARD = { dist: null, road: null, arrow: null, arrive: null, left: null, flag: null };
 const LACKS = {
   'vehicle.CDS': { oil: null, water: null, 'dial.live': 0.4, 'dial.lim': 13 }, 'vehicle.Vehicle2': NOTHING, EnvironmentalInformation: { outside: null }, VehicleCondition: {}, VehicleInformation: {}, KombiIF: { range: null, mileage: null, average: null }, 'drivingexcitement.FES': {}, ResetLogic: {}, FASuS: {}, 'dass.TrafficSignRecognition': {},
-  SignRecognitionFrontCamera: { limit: null, 'on.sign': null }, CheckControlMaster: {}, KombiInterface_2: {}, 'guiding.Guidance': CARD, GuidanceEventList: CARD, ProjectedModeGuiding: {}, CarPlayManager: (s) => true, HmiMediaState: (s) => true, MediaPlayer: (s) => true, ConnectivityAggregator: {}, VoiceCall: {}, TPMS: {}, DoorsWindowsRoofMirrors: {}, CommandControl: {} };
+  SignRecognitionFrontCamera: { limit: null, 'on.sign': null }, CheckControlMaster: {}, KombiInterface_2: {}, 'guiding.Guidance': CARD, GuidanceEventList: CARD, ProjectedModeGuiding: {}, CarPlayManager: (s) => true, HmiMediaState: (s) => true, MediaPlayer: (s) => true, ConnectivityAggregator: {}, VoiceCall: {}, TPMS: {}, DoorsWindowsRoofMirrors: {}, CommandControl: {}, SteeringWheelPushButton: {} };
 Object.keys(spec.interfaces || spec.signals).forEach((iface) => {
   const key = Object.keys(LACKS).filter((k) => iface.endsWith(k))[0];
   test('missing: a car without ' + iface.split('.').pop(), async () => {

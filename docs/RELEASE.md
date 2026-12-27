@@ -6,6 +6,10 @@ A gauge cluster theme for the BMW X5 (G05) with iDrive 7. The phone's map gets m
 
 It runs in one car so far, an X5 xDrive40i. Every version also goes through a test bench, on the Node version the car has.
 
+**New in 0.1.16**
+
+- **The right roller.** Scroll it, and Meridian shows the song that is playing, with Previous, Pause and Next track. The one a press will take stands in brackets. Press the roller to take it. While the song is paused, Pause becomes Resume. The card leaves after a few seconds of quiet.
+
 **New in 0.1.15**
 
 - **Fixed: Meridian could stay away until the car rolled.** A parked car says its speed only when that changes. If the first reading failed at the start, BMW's gauges stayed until you drove off. Now Meridian asks again until it has a speed.

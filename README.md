@@ -84,7 +84,7 @@ The bench builds the app as the Store does, runs it against a pretend car, and d
 node bench/server.js
 ```
 
-Then open http://localhost:8078. The buttons choose drives, events, modes and settings.
+Then open http://localhost:8078. The buttons choose drives, events, modes and settings. Roller up, Roller down and Roller press are the right roller on the steering wheel.
 
 ```bash
 node bench/test.js
@@ -164,7 +164,7 @@ node tools/publish.js --dry-run
 
 ## Rules the code keeps
 
-- It only listens. It never sends anything to the car's control units.
+- It reads the car. The right roller opens the song card, and previous, pause or next goes to the phone's player. Nothing goes to the car's control units.
 - BMW's warnings come first: the foot line opens for them.
 - A warning about a tire or a door shows only what the car itself sends. BMW's own warning comes first and still counts.
 - A value that does not come leaves its place empty. Nothing is guessed, with one exception: a car that is switched off and sends no speed shows 0.

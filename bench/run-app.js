@@ -65,8 +65,9 @@ S.watch = (iface, inst, handlers, own, ...rest) => {
 };
 let nextId = 1; const waiting = {};
 S.proxy = (iface, inst) => { const no = barred(iface, inst); return no ? Promise.reject(new Error(no)) : Promise.resolve({ iface }); };
-S.call = (proxy, method) => new Promise((ok, no) => {
+S.call = (proxy, method, params) => new Promise((ok, no) => {
   if (list(asks[proxy.iface].methods).indexOf(method) < 0) return no(new Error('the manifest does not ask for ' + method));
+  if (/MediaPlayer$/.test(proxy.iface) && method === 'sendButtonEvent') { const p = params || {}; send({ t: 'skip', button: p.button, action: p.action }); return ok('OK'); }
   if (!/GuidanceEventList$/.test(proxy.iface) || method !== 'queryContent') return no(new Error('the bench does not answer ' + method));
   const id = nextId++; waiting[id] = ok; send({ t: 'query', id });
   setTimeout(() => { if (waiting[id]) { delete waiting[id]; no(new Error('timeout')); } }, 900);

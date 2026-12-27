@@ -102,6 +102,7 @@ class Display {
     constructor(ui, log, spec, settings, themeFn) {
         this.ui = ui; this.log = log; this.spec = spec; this.settings = settings; this.theme = themeFn;
         this.gpu = null;
+        this.wheeling = false;
         this.state = null;                 // canvas screen shown by the renderer (first canvas screen)
         this.recorders = new Map();
         this.lastWords = null; this.lastSent = 0;
@@ -182,7 +183,7 @@ class Display {
         // mgu-render/1 for every app that draws no pixel images (Doom: "chrome": false)
         const native = this.screen.chrome !== false && process.env.MGU_RENDERD_PROTO !== 'upstream';
         const gpu = this.gpu = new RenderClient(this.spec.id, this.log, Object.assign({ native }, file ? { file } : {}));
-        gpu.on('ready', () => { if (this.gpu !== gpu) return; this._place(); this._syncVisible(); this._grab(); this._reclaim(); this._frontCcuWanted(); });
+        gpu.on('ready', () => { if (this.gpu !== gpu) return; this._place(); this._syncVisible(); this._grab(); this._wheel(); this._reclaim(); this._frontCcuWanted(); });
         gpu.on('tick', () => { if (this.gpu === gpu) { this.tickT = Date.now(); this.tickHandlers.forEach((fn) => fn()); } });
         gpu.on('close', () => { if (this.gpu === gpu) { clearTimeout(this.frontTimer); this.blocked = false; this._lost(); } });
         gpu.on('stats', (s) => { this.gpuStats = s; });
@@ -215,6 +216,7 @@ class Display {
         G.onLayerDrop((id) => { if (this.gpu) this.gpu.dropLayer(id); });
         gpu.connect();
         if (this.grabbing) gpu.grab(true);
+        if (this.wheeling) gpu.wheel(true);
     }
 
     /**
@@ -268,6 +270,14 @@ class Display {
         const gate = !this.gpu.native || !this.gpu.info || this.gpu.info.controller;
         this.gpu.grab(this.grabbing || (this.own() && gate && !process.env.MGU_NO_GRAB));
     }
+    /** The steering wheel's menu button and roller held from the HMI while on (kit/runtime/wheel.js), shown or not. */
+    wheel(on) {
+        this.wheeling = !!on;
+        this._wheel();
+    }
+    _wheel() { if (this.gpu) this.gpu.wheel(this.wheeling); }
+    /** the renderer can hold the wheel (its gate has the wheel part): true / false, null while not known yet */
+    wheelAvailable() { const g = this.gpu; return g && g.native && g.info ? !!g.info.wheel : null; }
 
     /** The kit runs the screen: mgu-render/1 with touch, full-screen layout. */
     own() { return !!(this.gpu && this.gpu.ready && !this.blocked && this.gpu.native && this.gpu.touch && this.place && this.place.full); }

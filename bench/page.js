@@ -121,6 +121,9 @@
     const group = (name, items) => { const d = document.createElement('div'), l = document.createElement('label'); l.textContent = name; d.append(l); items.forEach(([s, f, on]) => { const b = document.createElement('button'); b.textContent = s; if (on) b.className = 'on'; b.onclick = f; d.append(b); }); bar.append(d); };
     group('Drive', ['city', 'cold', 'highway', 'connect', 'light', 'hot'].map((s) => [s, () => B.car({ scene: s })]));
     group('Happens', ['song', 'call', 'warn', 'pause', 'tire', 'door', 'softer', 'louder', 'off'].map((s) => [s, () => B.car({ event: s })]));
+    const it = B.settings && B.settings.values && B.settings.values.language === 'it', wheel = 'de.bmw.infotainment.controlelements.SteeringWheelPushButton';
+    const roll = (n) => B.car({ raw: [[wheel, 'statusRotarySteps', n], [wheel, 'statusRotarySteps', 127]] });
+    group(it ? 'Rotella' : 'Roller', [[it ? 'Rotella su' : 'Roller up', () => roll(128)], [it ? 'Rotella giù' : 'Roller down', () => roll(126)], [it ? 'Pressione rotella' : 'Roller press', () => B.car({ raw: [[wheel, 'statusRotaryPress', 1], [wheel, 'statusRotaryPress', 0]] })]]);
     group('Phone', [['Apple Maps', () => B.car({ set: { app: 'apple' } })], ['Waze', () => B.car({ set: { app: 'waze' } })]]);
     group('Signs, cruise control and phone count in', [['miles', () => B.car({ set: { us: true } })], ['kilometers', () => B.car({ set: { us: false } })]]);
     group('Map from the phone', [['full size', () => B.cr({ map: { sizes: 'all' } })], ['small', () => B.cr({ map: { sizes: 'one' } })]]);

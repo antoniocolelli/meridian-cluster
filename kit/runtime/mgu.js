@@ -743,7 +743,7 @@ async function runInner(impl) {
         if (!(impl && impl.background)) return;
         safeBoot.step('background');
         try {
-            background = await impl.background({ app, log, settings, signals: require('./signals'), spec: SPEC, dataDir: DATA_DIR, onPanic });
+            background = await impl.background({ app, log, settings, signals: require('./signals'), spec: SPEC, dataDir: DATA_DIR, onPanic, wheel: require('./wheel').background(log, require('./signals'), SPEC.id) });
         } catch (e) { safeBoot.fail(e); log.error('background start: ' + (e && e.stack || e)); }
     };
     if (!boot.safe) await runBackground();
@@ -767,6 +767,7 @@ async function runInner(impl) {
     const ui = new Ui(app);
     const display = new Display(ui, log, SPEC, settings, () => themes.theme(settings.get('theme')));
     ui.display = display;
+    if (background && background.wheel && background.wheel.bind) background.wheel.bind(display);
     display.frontCcu(require('./signals'));
     const ctx = {
         app, ui, settings, log, spec: SPEC, dataDir: DATA_DIR, display, widget, background,
@@ -787,6 +788,11 @@ async function runInner(impl) {
         // onInput(fn): while grabbed, fn gets each controller event the HMI didn't (same fields
         // as FrontCCU.statusRotaryEncoderState, enums as numbers)
         controller: { grab(on) { display.grab(on); }, onInput(fn) { display.onCcu = fn; } },
+        /**
+         * wheel.hold(on), wheel.onInput(fn), wheel.available(): the steering wheel's right roller and menu button
+         * for the app's own menu, the car's own list kept shut while held. See kit/runtime/wheel.js.
+         */
+        wheel: require('./wheel').create(display, require('./signals'), log),
         /**
          * onTab(fn): fn(i) when page tab i is tapped on the touchscreen (renderer with touch
          * routing), or pressed with the controller after turning onto it. Where the kit runs the

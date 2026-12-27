@@ -83,6 +83,7 @@
 
   Sim.prototype.wheelRpm = function () { return this.v / WHEEL * 60 * GEARS[this.gear - 1] * FINAL; };
   Sim.prototype.nextSong = function () { this.phone = true; this.radio = false; this.song = (this.song + 1) % SONGS.length; this.songAt = 0; this.playing = true; this.songNew = (this.songNew || 0) + 1; };
+  Sim.prototype.prevSong = function () { this.phone = true; this.radio = false; this.song = (this.song + SONGS.length - 1) % SONGS.length; this.songAt = 0; this.playing = true; this.songNew = (this.songNew || 0) + 1; };
   Sim.prototype.ring = function () { this.call = this.call ? null : { name: 'Anna', t: -4 }; };
   Sim.prototype.warn = function () { this.message = this.message ? null : { t: 0 }; };
 

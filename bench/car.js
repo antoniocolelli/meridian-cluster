@@ -38,6 +38,16 @@ class Car {
   stop() { clearInterval(this.timer); }
 
   scene(name) { this.frozen = null; this.name = name; this.sim.reset(name); this.resend(); this.running = true; }
+  skip(dir) {
+    const songs = this.w.SONGS, now = this.truth.song || {}, i = Math.max(0, songs.map((s) => s.title).indexOf(now.title));
+    const n = songs[(i + (dir > 0 ? 1 : songs.length - 1)) % songs.length];
+    if (this.frozen) { this.frozen.song = { title: n.title, artist: n.artist, len: n.len, art: n.art, at: 0, radio: false }; this.frozen.playing = true; this.resend(); }
+    else if (dir > 0) this.sim.nextSong(); else this.sim.prevSong();
+  }
+  holdPlay(on) {
+    if (this.frozen) { this.frozen.playing = !!on; this.resend(); }
+    else this.sim.playing = !!on;
+  }
   event(name) { if (name === 'song') this.sim.nextSong(); if (name === 'call') this.sim.ring(); if (name === 'warn') this.sim.warn(); if (name === 'pause') this.sim.playing = !this.sim.playing;
     const o = this.own; if (name === 'tire') o.tires = o.tires[1] < 2.3 ? WANT.slice() : [2.42, 2.14, 2.7, 2.72]; if (name === 'door') o.open = o.open.length ? [] : ['FL']; if (name === 'louder') o.volume = Math.min(100, o.volume + 1); if (name === 'softer') o.volume = Math.max(0, o.volume - 1); if (name === 'off') o.off = !o.off;
   }

@@ -100,6 +100,7 @@ function headUnit(stage, o) {
         onScroll(fn) { display.onScroll = fn; },
         onLayout(fn) { display.onLayout(fn); },
         controller: { grab(on) { display.grab(on); }, onInput(fn) { display.onCcu = fn; } },
+        wheel: require(path.join(kitDir, 'wheel')).create(display, live ? liveSignals(hu) : { watch: async () => ({ error: 'preview' }) }, log),
         signals: live ? liveSignals(hu) : { watch: async (iface) => ({ iface, error: 'preview' }), proxy: async () => { throw new Error('preview'); } },
         theme: themeFn,
         loop: live ? liveLoop(hu) : (n, fps, fn) => { loops[n] = fn; return { stop() {}, kick() {} }; },
@@ -143,7 +144,7 @@ function headUnit(stage, o) {
             // without screens (the original stub leaves it out)
             if (impl.background) {
                 try {
-                    ctx.background = await impl.background({ app: null, log: ctx.log, settings, signals: ctx.signals, spec, dataDir: ctx.dataDir, onPanic: ctx.onPanic });
+                    ctx.background = await impl.background({ app: null, log: ctx.log, settings, signals: ctx.signals, spec, dataDir: ctx.dataDir, onPanic: ctx.onPanic, wheel: ctx.wheel });
                 } catch (e) { log.error('background start', e); }
                 if (o.noScreens) { log.info('no screens for this start: running in the background'); return ctx; }
             }
